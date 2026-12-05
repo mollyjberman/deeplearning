@@ -47,6 +47,13 @@ python --version
 python -c 'import torch; print("PyTorch:", torch.__version__); print("CUDA build:", torch.version.cuda); print("CUDA available:", torch.cuda.is_available())'
 nvidia-smi
 
+PYTHON_BIN=$(command -v python)
+if [[ -z "$PYTHON_BIN" || ! -x "$PYTHON_BIN" ]]; then
+  echo "Conda Python executable was not found after environment activation" >&2
+  exit 2
+fi
+echo "Python executable: $PYTHON_BIN"
+
 TRAIN_PID=""
 REQUEUE_REQUESTED=0
 
@@ -69,7 +76,7 @@ handle_preemption() {
 
 trap handle_preemption USR1 TERM
 
-srun --unbuffered python -m physics_jepa.train_jepa \
+srun --unbuffered "$PYTHON_BIN" -m physics_jepa.train_jepa \
   configs/train_activematter_fall26.yaml \
   "train.run_dir=$RUN_DIR" \
   "train.resume_from=$RESUME_FROM" \

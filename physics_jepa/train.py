@@ -288,6 +288,9 @@ class Trainer:
                 sim_coeff=self.train_cfg.sim_coeff,
                 std_coeff=self.train_cfg.std_coeff,
                 cov_coeff=self.train_cfg.cov_coeff,
+                bcs_coeff=self.train_cfg.get("bcs_coeff", 1),
+                num_slices=self.train_cfg.get("num_slices", 1024),
+                loss_name=self.cfg.model.get("loss", "vicreg"),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:
@@ -348,17 +351,15 @@ class Trainer:
         else:
             raise ValueError(f"Invalid model objective: {self.cfg.model.objective}")
         
-        if 'loss' in self.cfg.model and self.cfg.model.loss == 'gaussian_matching':
-            from .model import vicreg_loss_bcs
-            from functools import partial
-            loss_fn = partial(vicreg_loss_bcs, sim_coeff=self.train_cfg.sim_coeff, bcs_coeff=self.train_cfg.bcs_coeff, num_slices=self.train_cfg.num_slices)
-
         if self.world_size > 1:
             for component in model_components:
                 component = DDP(component.to(self.rank), device_ids=[self.rank])
         else:
             for component in model_components:
                 component = component.to(self.rank)
+
+        if isinstance(loss_fn, torch.nn.Module):
+            loss_fn = loss_fn.to(self.rank)
 
         return model_components, loss_fn
 

@@ -80,7 +80,7 @@ handle_preemption() {
 
 trap handle_preemption USR1 TERM
 
-srun --unbuffered --export=ALL,USER="$USER" \
+srun --unbuffered --gres=gpu:1 --export=ALL,USER="$USER" \
   "$PYTHON_BIN" -m physics_jepa.train_jepa \
   configs/train_activematter_fall26.yaml \
   "train.run_dir=$RUN_DIR" \

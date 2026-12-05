@@ -46,7 +46,7 @@ def test_slurm_job_launches_resolved_conda_python():
     script = (root / "jobs/train.slurm").read_text()
     assert "PYTHON_BIN=$(command -v python)" in script
     assert "export USER=${USER:-$(id -un)}" in script
-    assert '--export=ALL,USER="$USER"' in script
+    assert '--gres=gpu:1 --export=ALL,USER="$USER"' in script
     assert '"$PYTHON_BIN" -m physics_jepa.train_jepa' in script
 
 

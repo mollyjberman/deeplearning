@@ -111,3 +111,41 @@ The same Slurm job should return to the queue and its next log segment should
 report a non-null checkpoint resume source with an increasing global step.
 
 Do not run training on a login node or in a zero-GPU Jupyter session.
+
+## Step 10 deterministic embedding extraction
+
+After a checkpoint has been selected using validation-only criteria, request a
+GPU session or submit an extraction job and run:
+
+```bash
+cd /scratch/mjb9467/project
+source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
+conda activate project
+source /scratch/mjb9467/env.sh
+
+python scripts/extract_embeddings.py \
+  --checkpoint /scratch/mjb9467/fall26/checkpoints/RUN/checkpoint-N.pt \
+  --config configs/train_activematter_fall26.yaml \
+  --data /scratch/mjb9467/data/active_matter \
+  --output /scratch/mjb9467/fall26/artifacts/METHOD-SEED.npz \
+  --batch-size 16 \
+  --num-workers 4 \
+  --device cuda
+```
+
+Extraction always uses the context window, zero augmentation noise, stride-one
+enumeration, deterministic dataset order, and global mean pooling over all
+latent site axes. It stores raw labels only beside the frozen embeddings for
+the official downstream scorer; labels never enter the encoder. The command
+refuses architecture/config mismatches, duplicate IDs, non-finite values,
+dimensions above 1024, and non-Unicode IDs, then atomically writes the NPZ.
+
+Validate on the validation split with the unchanged scorer:
+
+```bash
+python score.py /scratch/mjb9467/fall26/artifacts/METHOD-SEED.npz \
+  --data /scratch/mjb9467/data/active_matter
+```
+
+Do not pass `--test` until the final method and checkpoint-selection rule have
+been frozen.

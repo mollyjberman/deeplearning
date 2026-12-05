@@ -380,6 +380,11 @@ Build a small synthetic dataset and confirm that the export script produces:
 
 ## 10. Embedding extraction
 
+Status: implemented with deterministic stride-one enumeration, frozen
+context-only encoding, canonical global pooling, aligned raw metadata,
+architecture checks, strict artifact validation, and atomic NPZ output. The
+synthetic end-to-end export test described in Step 9.4 is also implemented.
+
 Create `scripts/extract_embeddings.py` with arguments:
 
 ```text

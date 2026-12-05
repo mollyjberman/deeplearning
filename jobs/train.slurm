@@ -11,6 +11,7 @@
 #SBATCH --output=/scratch/mjb9467/fall26/logs/%x-%j.out
 #SBATCH --error=/scratch/mjb9467/fall26/logs/%x-%j.err
 #SBATCH --requeue
+#SBATCH --signal=B:USR1@120
 
 set -euo pipefail
 
@@ -29,12 +30,50 @@ export PYTHONUNBUFFERED=1
 
 cd "$PROJECT_DIR"
 
+RUN_DIR=${TRAIN_RUN_DIR:-$RUNTIME_DIR/checkpoints/${SLURM_JOB_NAME}-${SLURM_JOB_ID}}
+RESUME_FROM=${TRAIN_RESUME_FROM:-auto}
+
+echo "Start: $(date --iso-8601=seconds)"
 echo "Job ID: ${SLURM_JOB_ID:-interactive}"
 echo "Host: $(hostname)"
 echo "Project: $PROJECT_DIR"
 echo "Dataset: $THE_WELL_DATA_DIR/active_matter"
+echo "Run directory: $RUN_DIR"
+echo "Checkpoint resume source: $RESUME_FROM"
+echo "Git commit: $(git rev-parse HEAD)"
+echo "Git status:"
+git status --short
+python --version
+python -c 'import torch; print("PyTorch:", torch.__version__); print("CUDA build:", torch.version.cuda); print("CUDA available:", torch.cuda.is_available())'
 nvidia-smi
 
-srun python -m physics_jepa.train_jepa \
+TRAIN_PID=""
+REQUEUE_REQUESTED=0
+
+handle_preemption() {
+  if [[ "$REQUEUE_REQUESTED" -eq 1 ]]; then
+    return
+  fi
+  REQUEUE_REQUESTED=1
+  echo "Preemption signal received at $(date --iso-8601=seconds)"
+  if [[ -n "$TRAIN_PID" ]]; then
+    scontrol signal USR1 "${SLURM_JOB_ID}.0" 2>/dev/null \
+      || kill -USR1 "$TRAIN_PID" 2>/dev/null \
+      || true
+    wait "$TRAIN_PID" || true
+  fi
+  echo "Requesting requeue for job $SLURM_JOB_ID"
+  scontrol requeue "$SLURM_JOB_ID"
+  exit 0
+}
+
+trap handle_preemption USR1 TERM
+
+srun --unbuffered python -m physics_jepa.train_jepa \
   configs/train_activematter_fall26.yaml \
-  "$@"
+  "train.run_dir=$RUN_DIR" \
+  "train.resume_from=$RESUME_FROM" \
+  "$@" &
+TRAIN_PID=$!
+wait "$TRAIN_PID"
+echo "End: $(date --iso-8601=seconds)"

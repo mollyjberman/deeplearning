@@ -590,9 +590,9 @@ Follow this order exactly to avoid spending GPU hours on an invalid pipeline.
 
 ### Milestone 5: robust training
 
-- [ ] Save full-state checkpoints.
-- [ ] Restore optimizer, scheduler, RNG, and global step.
-- [ ] Test interrupted-versus-uninterrupted equivalence.
+- [x] Save full-state checkpoints.
+- [x] Restore optimizer, scheduler, RNG, and global step.
+- [x] Test interrupted-versus-uninterrupted equivalence.
 - [ ] Confirm `#SBATCH --requeue` workflow.
 
 ### Milestone 6: baseline science

@@ -70,6 +70,19 @@ def test_active_matter_config_exposes_corrected_sigreg_settings():
     assert config["train"]["num_slices"] > 0
     assert config["train"]["sigreg_t_points"] >= 2
     assert config["train"]["sigreg_slice_chunk_size"] > 0
+    assert config["train"]["save_every_steps"] > 0
+    assert config["train"]["resume_from"] is None
+
+
+def test_slurm_job_requests_requeue_signal_and_automatic_resume():
+    job_path = Path(__file__).resolve().parents[1] / "jobs" / "train.slurm"
+    job = job_path.read_text()
+
+    assert "#SBATCH --requeue" in job
+    assert "#SBATCH --signal=B:USR1@120" in job
+    assert "trap handle_preemption USR1 TERM" in job
+    assert "train.resume_from=$RESUME_FROM" in job
+    assert "git rev-parse HEAD" in job
 
 
 def test_sigreg_integration_step_uses_only_embeddings():

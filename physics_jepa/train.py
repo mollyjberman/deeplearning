@@ -13,6 +13,9 @@ from omegaconf import OmegaConf
 from collections import defaultdict
 import datetime
 import gc
+import signal
+import random
+import numpy as np
 
 from .data import get_train_dataloader_from_cfg, get_val_dataloader_from_cfg, get_dataset_metadata
 from .model import get_model_and_loss_cnn, get_autoencoder
@@ -24,6 +27,14 @@ from .utils.misc import distprint
 from .utils.train_utils import ddp_setup, gather_losses_and_report
 from .utils.model_summary import summarize_convs
 from .attentive_pooler import AttentiveClassifier
+from .checkpointing import (
+    atomic_save_checkpoint,
+    build_training_checkpoint,
+    latest_valid_checkpoint,
+    load_training_checkpoint,
+    source_metadata,
+    unwrap_module,
+)
 
 class Trainer:
     def __init__(self, cfg, stage="train"):
@@ -44,11 +55,32 @@ class Trainer:
             self.world_size = 1
             torch.cuda.set_device(0)
 
+        seed = int(self.train_cfg.get("seed", 42)) + self.rank
+        random.seed(seed)
+        np.random.seed(seed)
+        torch.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)
+
         distprint(OmegaConf.to_yaml(self.cfg, resolve=True), local_rank=self.rank)
 
         self.train_loader = get_train_dataloader_from_cfg(self.cfg, stage=stage, rank=self.rank, world_size=self.world_size)
         self.val_loader = get_val_dataloader_from_cfg(self.cfg, stage=stage, rank=self.rank, world_size=self.world_size)
         self.is_iterable_dataset = isinstance(self.train_loader.dataset, IterableDataset)
+        self._checkpoint_requested = False
+        self._terminate_after_checkpoint = False
+        if self.rank == 0:
+            signal.signal(signal.SIGUSR1, self._handle_preemption_signal)
+            signal.signal(signal.SIGTERM, self._handle_preemption_signal)
+
+    def _handle_preemption_signal(self, signum, _frame):
+        """Request a safe checkpoint at the next optimizer boundary."""
+
+        self._checkpoint_requested = True
+        self._terminate_after_checkpoint = True
+        print(
+            f"received signal {signum}; checkpointing at the next optimizer boundary",
+            flush=True,
+        )
 
     def train(self):
         if self.is_iterable_dataset:
@@ -86,7 +118,6 @@ class Trainer:
         return max(self.train_cfg.get("target_global_batch_size", 256) // actual_global_batch_size, 1)
 
     def training_loop(self, model_components, loss_fn, optimizer, run_name):
-        # set up gradient accumulation
         grad_accum_steps = self.set_up_gradient_accumulation()
         distprint(f"using gradient accumulation with {grad_accum_steps} steps", local_rank=self.rank)
 
@@ -119,15 +150,79 @@ class Trainer:
         if not self.is_iterable_dataset:
             distprint(f"starting to train w/ {len(self.train_loader)} batches per device", local_rank=self.rank)
 
-        date_str = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-        out_path = Path(self.cfg.out_path) / f"{run_name}_{date_str}"
+        configured_run_dir = self.train_cfg.get("run_dir", None)
+        if configured_run_dir:
+            out_path = Path(configured_run_dir)
+        else:
+            date_str = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+            out_path = Path(self.cfg.out_path) / f"{run_name}_{date_str}"
+        if self.rank == 0:
+            out_path.mkdir(parents=True, exist_ok=True)
+            OmegaConf.save(self.cfg, out_path / "config.yaml")
+
+        resume_setting = self.train_cfg.get("resume_from", None)
+        resume_path = None
+        if resume_setting == "auto":
+            resume_path = latest_valid_checkpoint(out_path)
+        elif resume_setting:
+            resume_path = Path(resume_setting)
+
+        start_epoch = 0
+        start_batch = 0
+        global_step = int(self.train_cfg.get("start_step", 0))
+        if resume_path is not None:
+            checkpoint = load_training_checkpoint(
+                resume_path,
+                model_components=model_components,
+                loss_module=loss_fn,
+                optimizer=optimizer,
+                scheduler=lr_scheduler,
+                map_location=f"cuda:{self.rank}",
+            )
+            start_epoch = checkpoint["epoch"]
+            start_batch = checkpoint["batch_in_epoch"]
+            global_step = checkpoint["global_step"]
+            distprint(
+                f"resumed {resume_path} at epoch {start_epoch}, "
+                f"batch {start_batch}, global step {global_step}",
+                local_rank=self.rank,
+            )
+        elif resume_setting and resume_setting != "auto":
+            raise FileNotFoundError(f"resume checkpoint does not exist: {resume_setting}")
+
+        checkpoint_metadata = source_metadata(Path(__file__).resolve().parents[1])
+        checkpoint_metadata["resume_source"] = (
+            str(resume_path) if resume_path is not None else None
+        )
+
+        def save_full_checkpoint(epoch, batch_in_epoch, reason):
+            if self.rank != 0:
+                return None
+            checkpoint_metadata["save_reason"] = reason
+            checkpoint = build_training_checkpoint(
+                model_components=model_components,
+                loss_module=loss_fn,
+                optimizer=optimizer,
+                scheduler=lr_scheduler,
+                epoch=epoch,
+                batch_in_epoch=batch_in_epoch,
+                global_step=global_step,
+                config=OmegaConf.to_container(self.cfg, resolve=True),
+                metadata=checkpoint_metadata,
+            )
+            path = out_path / f"checkpoint-{global_step:09d}.pt"
+            atomic_save_checkpoint(checkpoint, path)
+            print(f"full checkpoint ({reason}) saved to {path}", flush=True)
+            return path
 
         if self.rank == 0:
-            epochs = tqdm(range(self.train_cfg.num_epochs))
+            epochs = tqdm(range(start_epoch, self.train_cfg.num_epochs))
         else:
-            epochs = range(self.train_cfg.num_epochs)
+            epochs = range(start_epoch, self.train_cfg.num_epochs)
 
         for epoch in epochs:
+            if hasattr(self.train_loader.sampler, "set_epoch"):
+                self.train_loader.sampler.set_epoch(epoch)
             if self.train_cfg.get("not_from_embeddings", False): # compute embeddings at each epoch
                 model_components[0].eval()
                 model_components[1].train()
@@ -139,8 +234,11 @@ class Trainer:
             if self.rank == 0:
                 start_time = datetime.datetime.now()
 
-            for i, batch in enumerate(self.train_loader):
-                i += self.train_cfg.get("start_step", 0) # add start step to the global step count
+            optimizer.zero_grad(set_to_none=True)
+            for batch_index, batch in enumerate(self.train_loader):
+                if epoch == start_epoch and batch_index < start_batch:
+                    continue
+                i = global_step
 
                 pred, loss_dict = self.step(batch, model_components, loss_fn, self.rank, log=(i == 0 and epoch % 10 == 0))
                 if i == 0:
@@ -153,7 +251,8 @@ class Trainer:
                 loss = loss_dict['loss'] / grad_accum_steps
                 loss.backward()
 
-                if i % grad_accum_steps == 0:
+                optimizer_boundary = i % grad_accum_steps == 0
+                if optimizer_boundary:
                     optimizer.step()
                     optimizer.zero_grad(set_to_none=True)
 
@@ -184,16 +283,22 @@ class Trainer:
                             self.time_to_completion(start_time, i, steps)
                         start_time = datetime.datetime.now()
                 
-                if self.train_cfg.get("save_every_steps", None) is not None and i % self.train_cfg.save_every_steps == 0:
-                    distprint(f"save_every_steps: {self.train_cfg.save_every_steps}, i: {i}", local_rank=self.rank)
-                    if self.rank == 0:
-                        if not out_path.exists():
-                            out_path.mkdir(parents=True)
-                            cfg_path = out_path / f"config.yaml"
-                            OmegaConf.save(self.cfg, cfg_path)
-                        for component in model_components:
-                            torch.save(component.state_dict(), out_path / f"{component.__class__.__name__}_step{i}.pth")
-                        print(f"checkpoint at step {i} saved to {out_path}")
+                global_step += 1
+                save_every_steps = self.train_cfg.get("save_every_steps", None)
+                periodic_save = (
+                    save_every_steps is not None
+                    and global_step % int(save_every_steps) == 0
+                )
+                if optimizer_boundary and (periodic_save or self._checkpoint_requested):
+                    reason = "preemption" if self._checkpoint_requested else "step"
+                    save_full_checkpoint(epoch, batch_index + 1, reason)
+                    self._checkpoint_requested = False
+                    if self._terminate_after_checkpoint:
+                        distprint(
+                            "preemption checkpoint complete; exiting for requeue",
+                            local_rank=self.rank,
+                        )
+                        return
 
                 if self.train_cfg.get("steps", None) is not None and i > self.train_cfg.steps:
                     break
@@ -205,14 +310,18 @@ class Trainer:
             if val_losses_dict is not None:
                 distprint(f"Epoch {epoch} val loss: {val_losses_dict['val/loss']}", local_rank=self.rank)
 
-            if self.rank == 0 and (epoch+1) % self.train_cfg.save_every == 0 and epoch > 0:
-                if not out_path.exists():
-                    out_path.mkdir(parents=True)
-                    cfg_path = out_path / f"config.yaml"
-                    OmegaConf.save(self.cfg, cfg_path)
-                for i, component in enumerate(model_components):
-                    torch.save(component.state_dict(), out_path / f"{component.__class__.__name__}_{epoch}.pth")
+            start_batch = 0
+            if (epoch + 1) % self.train_cfg.save_every == 0:
+                save_full_checkpoint(epoch + 1, 0, "epoch")
+                if self.rank == 0:
+                    for component in model_components:
+                        raw_component = unwrap_module(component)
+                        torch.save(
+                            raw_component.state_dict(),
+                            out_path / f"{raw_component.__class__.__name__}_{epoch}.pth",
+                        )
 
+        save_full_checkpoint(self.train_cfg.num_epochs, 0, "final")
         distprint(f"all checkpoints saved to {out_path}", local_rank=self.rank)
 
     def step(self, batch, model_components, loss_fn, device, log=False):

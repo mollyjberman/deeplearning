@@ -14,11 +14,17 @@ model:
   num_res_blocks: [3, 3, 3, 9, 3]
 
 train:
+  seed: 42
   num_epochs: 30
   batch_size: 8
   target_global_batch_size: 256
   report_every: 100
   save_every: 2
+  save_every_steps: 500
+  # Set run_dir on Slurm so requeues reuse one directory. "auto" selects the
+  # newest valid atomic full-state checkpoint in that directory.
+  run_dir: null
+  resume_from: null
   include_labels: false
   sim_coeff: 2
   std_coeff: 40

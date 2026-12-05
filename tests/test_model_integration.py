@@ -4,6 +4,7 @@ from pathlib import Path
 
 import torch
 from torch import nn
+import pytest
 import yaml
 
 
@@ -34,6 +35,8 @@ _install_test_timm_stub_if_needed()
 
 from physics_jepa.losses import SIGRegLoss, VICRegLoss  # noqa: E402
 from physics_jepa.model import get_model_and_loss_cnn  # noqa: E402
+from physics_jepa.utils.model_utils import CosineLRScheduler  # noqa: E402
+from physics_jepa.utils.train_utils import optimizer_update_counts  # noqa: E402
 
 
 def test_model_builder_wires_explicit_loss_selection():
@@ -83,6 +86,40 @@ def test_slurm_job_requests_requeue_signal_and_automatic_resume():
     assert "trap handle_preemption USR1 TERM" in job
     assert "train.resume_from=$RESUME_FROM" in job
     assert "git rev-parse HEAD" in job
+
+
+def test_update_count_respects_epoch_boundary_flushes():
+    updates_per_epoch, total_updates, warmup_updates = optimizer_update_counts(
+        batches_per_epoch=10,
+        num_epochs=3,
+        grad_accum_steps=4,
+        warmup_epochs=1,
+    )
+    assert updates_per_epoch == 3
+    assert total_updates == 9
+    assert warmup_updates == 3
+
+
+def test_cosine_scheduler_applies_each_lr_to_the_intended_update():
+    parameter = torch.nn.Parameter(torch.tensor(1.0))
+    optimizer = torch.optim.SGD([parameter], lr=1.0)
+    scheduler = CosineLRScheduler(
+        optimizer,
+        base_value=1.0,
+        final_value=0.1,
+        steps=5,
+        warmup_steps=2,
+        start_warmup_value=0.01,
+    )
+    used_learning_rates = []
+    for _ in range(5):
+        used_learning_rates.append(optimizer.param_groups[0]["lr"])
+        optimizer.step()
+        scheduler.step()
+
+    assert used_learning_rates == pytest.approx(scheduler.schedule.tolist())
+    assert used_learning_rates[0] == pytest.approx(0.01)
+    assert used_learning_rates[-1] == pytest.approx(0.1)
 
 
 def test_sigreg_integration_step_uses_only_embeddings():

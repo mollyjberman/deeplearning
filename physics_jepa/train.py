@@ -28,6 +28,7 @@ from .utils.train_utils import (
     ddp_setup,
     gather_losses_and_report,
     incomplete_gradient_scale,
+    optimizer_update_counts,
     should_step_optimizer,
 )
 from .utils.model_summary import summarize_convs
@@ -132,19 +133,26 @@ class Trainer:
         grad_accum_steps = self.set_up_gradient_accumulation()
         distprint(f"using gradient accumulation with {grad_accum_steps} steps", local_rank=self.rank)
 
-        steps = self.train_cfg.num_epochs * self.train_cfg.steps if 'steps' in self.train_cfg else self.train_cfg.num_epochs * len(self.train_loader)
+        batches_per_epoch = int(
+            self.train_cfg.get("steps", len(self.train_loader))
+        )
+        steps = self.train_cfg.num_epochs * batches_per_epoch
 
         # Setup cosine LR scheduler with warmup
         if self.train_cfg.get("lr_scheduler", None) == "cosine":
             max_lr = self.train_cfg.get("lr", self.train_cfg.lr)
             min_lr = self.train_cfg.get("min_lr", 1e-6)
-            warmup_steps_from_epochs = (
-                self.train_cfg.get("lr_scheduler_warmup_epochs", 0)
-                * len(self.train_loader)
+            _, total_updates, warmup_updates = optimizer_update_counts(
+                batches_per_epoch=batches_per_epoch,
+                num_epochs=self.train_cfg.num_epochs,
+                grad_accum_steps=grad_accum_steps,
+                warmup_epochs=self.train_cfg.get(
+                    "lr_scheduler_warmup_epochs", 0
+                ),
+                explicit_warmup_steps=self.train_cfg.get(
+                    "lr_scheduler_warmup_steps", 0
+                ),
             )
-            warmup_steps = max(self.train_cfg.get("lr_scheduler_warmup_steps", 0), warmup_steps_from_epochs)
-            warmup_updates = (warmup_steps + grad_accum_steps - 1) // grad_accum_steps
-            total_updates = (steps + grad_accum_steps - 1) // grad_accum_steps
             
             distprint(f"using cosine scheduler with max_lr {max_lr}, min_lr {min_lr}, warmup_steps {warmup_updates}, total_updates {total_updates}", local_rank=self.rank)
 

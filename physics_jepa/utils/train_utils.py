@@ -2,6 +2,7 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 import os
+import math
 
 
 def should_step_optimizer(batch_index, grad_accum_steps):
@@ -19,6 +20,34 @@ def incomplete_gradient_scale(num_batches, grad_accum_steps):
         raise ValueError("grad_accum_steps must be positive")
     remainder = int(num_batches) % int(grad_accum_steps)
     return 1.0 if remainder == 0 else int(grad_accum_steps) / remainder
+
+
+def optimizer_update_counts(
+    *,
+    batches_per_epoch,
+    num_epochs,
+    grad_accum_steps,
+    warmup_epochs=0,
+    explicit_warmup_steps=0,
+):
+    """Count updates when partial accumulation is flushed each epoch."""
+
+    batches_per_epoch = int(batches_per_epoch)
+    num_epochs = int(num_epochs)
+    grad_accum_steps = int(grad_accum_steps)
+    if batches_per_epoch <= 0 or num_epochs <= 0 or grad_accum_steps <= 0:
+        raise ValueError("batch, epoch, and accumulation counts must be positive")
+    updates_per_epoch = math.ceil(batches_per_epoch / grad_accum_steps)
+    total_updates = num_epochs * updates_per_epoch
+    epoch_warmup_updates = int(warmup_epochs) * updates_per_epoch
+    explicit_warmup_updates = math.ceil(
+        max(0, int(explicit_warmup_steps)) / grad_accum_steps
+    )
+    warmup_updates = min(
+        total_updates,
+        max(epoch_warmup_updates, explicit_warmup_updates),
+    )
+    return updates_per_epoch, total_updates, warmup_updates
 
 def ddp_setup():
     dist.init_process_group(backend="nccl")

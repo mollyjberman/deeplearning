@@ -53,6 +53,11 @@ class CovarianceAccumulator:
         result = self.sum_xx - self.count * torch.outer(mean, mean)
         return (result + result.T) / 2
 
+    def uncentered_scatter(self):
+        if self.count == 0:
+            raise ValueError("cannot summarize an empty accumulator")
+        return (self.sum_xx + self.sum_xx.T) / 2
+
     def covariance(self):
         if self.count < 2:
             return torch.zeros_like(self.sum_xx)
@@ -78,11 +83,12 @@ def covariance_offdiag_ratio(values, eps=1e-12):
     return offdiag.norm() / covariance.norm().clamp_min(float(eps))
 
 
-def singular_values(values):
-    """Return singular values of the centered sample matrix in descending order."""
+def singular_values(values, *, center=False):
+    """Return raw or centered matrix singular values in descending order."""
 
     accumulator = CovarianceAccumulator().update(values)
-    eigenvalues = torch.linalg.eigvalsh(accumulator.scatter()).clamp_min(0)
+    gram = accumulator.scatter() if center else accumulator.uncentered_scatter()
+    eigenvalues = torch.linalg.eigvalsh(gram).clamp_min(0)
     return eigenvalues.sqrt().flip(0)
 
 
@@ -102,7 +108,7 @@ def effective_rank_rankme(values, eps=1e-12):
 def participation_ratio(values, eps=1e-12):
     """Effective covariance rank, ``(sum lambda)^2 / sum lambda^2``."""
 
-    spectrum = singular_values(values)
+    spectrum = singular_values(values, center=True)
     eigenvalues = spectrum.square()
     return eigenvalues.sum().square() / eigenvalues.square().sum().clamp_min(
         float(eps)
@@ -141,12 +147,13 @@ def heldout_epps_pulley(
     directions /= directions.norm(dim=0, keepdim=True).clamp_min(1e-12)
     grid = torch.linspace(float(t_min), float(t_max), int(t_points), dtype=torch.float64)
     target = torch.exp(-0.5 * grid.square())
+    weight = target / torch.sqrt(grid.new_tensor(2.0 * torch.pi))
     scores = []
     for chunk in directions.split(int(slice_chunk_size), dim=1):
         angles = (values @ chunk).unsqueeze(-1) * grid
         real = torch.cos(angles).mean(dim=0)
         imaginary = torch.sin(angles).mean(dim=0)
-        error = target * ((real - target).square() + imaginary.square())
+        error = weight * ((real - target).square() + imaginary.square())
         scores.append(torch.trapz(error, grid, dim=1))
     return torch.cat(scores).mean()
 
@@ -190,6 +197,7 @@ def summarize_embeddings(values, *, epps_pulley_seed=1_000_003, num_slices=256):
     stds = coordinate_std(values)
     covariance = covariance_matrix(values)
     spectrum = singular_values(values)
+    covariance_spectrum = singular_values(values, center=True)
     norms = values.norm(dim=1)
     return {
         "num_samples": int(values.shape[0]),
@@ -204,6 +212,7 @@ def summarize_embeddings(values, *, epps_pulley_seed=1_000_003, num_slices=256):
         ),
         "covariance_offdiag_ratio": float(covariance_offdiag_ratio(values)),
         "singular_values": spectrum.tolist(),
+        "covariance_singular_values": covariance_spectrum.tolist(),
         "numerical_rank": numerical_rank(values),
         "effective_rank_rankme": float(effective_rank_rankme(values)),
         "participation_ratio": float(participation_ratio(values)),

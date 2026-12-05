@@ -457,20 +457,24 @@ class CosineLRScheduler:
     def __init__(self, optimizer, step=0, **kwargs):
         self.optimizer = optimizer
         self.schedule = cosine_schedule_array(**kwargs)
-        self.idx = step
+        self.idx = min(int(step), len(self.schedule))
+        self._apply_current_lr()
+
+    def _apply_current_lr(self):
+        if len(self.schedule) == 0:
+            return
+        schedule_index = min(self.idx, len(self.schedule) - 1)
+        lr = float(self.schedule[schedule_index])
+        for group in self.optimizer.param_groups:
+            group["lr"] = lr
 
     def step(self):
         if self.idx < len(self.schedule):
-            lr = float(self.schedule[self.idx])
-            for pg in self.optimizer.param_groups:
-                pg["lr"] = lr
             self.idx += 1
-        # if idx >= schedule length, lr stays constant at final_value
+        self._apply_current_lr()
 
     def get_last_lr(self):
-        if self.idx == 0:
-            return [pg["lr"] for pg in self.optimizer.param_groups]
-        return [float(self.schedule[min(self.idx - 1, len(self.schedule) - 1)])]
+        return [group["lr"] for group in self.optimizer.param_groups]
 
     def state_dict(self):
         return {"idx": self.idx, "schedule": self.schedule.tolist()}
@@ -478,3 +482,4 @@ class CosineLRScheduler:
     def load_state_dict(self, state_dict):
         self.idx = state_dict["idx"]
         self.schedule = np.array(state_dict["schedule"], dtype=np.float32)
+        self._apply_current_lr()

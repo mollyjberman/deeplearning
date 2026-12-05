@@ -64,10 +64,21 @@ def test_rank_diagnostics_order_full_low_rank_and_collapsed_samples():
     assert torch.isinf(stable_condition_number(collapsed))
 
 
-def test_singular_values_are_centered_and_match_torch_svd():
+def test_singular_values_match_raw_matrix_and_offer_centered_spectrum():
     values = torch.randn(31, 4, generator=torch.Generator().manual_seed(43)).double()
-    expected = torch.linalg.svdvals(values - values.mean(0))
-    torch.testing.assert_close(singular_values(values), expected)
+    torch.testing.assert_close(singular_values(values), torch.linalg.svdvals(values))
+    torch.testing.assert_close(
+        singular_values(values, center=True),
+        torch.linalg.svdvals(values - values.mean(0)),
+    )
+
+
+def test_rankme_uses_raw_embedding_singular_values_not_covariance_values():
+    values = torch.tensor([[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]])
+    raw_spectrum = torch.linalg.svdvals(values.double())
+    probabilities = raw_spectrum / raw_spectrum.sum()
+    expected = torch.exp(-(probabilities * probabilities.log()).sum())
+    torch.testing.assert_close(effective_rank_rankme(values), expected)
 
 
 def test_heldout_epps_pulley_is_fixed_and_detects_non_gaussian_collapse():
@@ -123,6 +134,7 @@ def test_summary_is_json_ready_and_records_have_required_schema():
     json.dumps(summary)
     assert summary["num_samples"] == 64
     assert len(summary["singular_values"]) == 4
+    assert len(summary["covariance_singular_values"]) == 4
     assert records
     assert set(records[0]) == {
         "method", "seed", "split", "checkpoint", "step", "metric", "value"

@@ -132,6 +132,27 @@ def test_sigreg_computes_statistics_in_float32_for_half_inputs():
     assert torch.isfinite(losses["loss"])
 
 
+def test_sigreg_integral_uses_normalized_standard_gaussian_weight():
+    samples = torch.zeros(32, 1)
+    loss_fn = SIGRegLoss(
+        num_slices=1,
+        t_min=-3,
+        t_max=3,
+        t_points=101,
+        slice_chunk_size=1,
+        base_seed=4,
+    )
+    directions = torch.ones(1, 1)
+    grid = loss_fn.t_grid.float()
+    target = torch.exp(-0.5 * grid.square())
+    weight = target / torch.sqrt(grid.new_tensor(2 * torch.pi))
+    expected = torch.trapz(weight * (1 - target).square(), grid)
+
+    torch.testing.assert_close(
+        loss_fn.distribution_loss(samples, directions), expected
+    )
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is unavailable")
 def test_sigreg_runs_on_cuda_with_finite_gradients():
     prediction = torch.randn(4, 8, 2, 3, 3, device="cuda", requires_grad=True)

@@ -108,6 +108,9 @@ class SIGRegLoss(nn.Module):
         directions = directions.float()
         t_grid = self.t_grid.float()
         target_cf = torch.exp(-0.5 * t_grid.square())
+        integration_weight = target_cf / torch.sqrt(
+            t_grid.new_tensor(2.0 * torch.pi)
+        )
         discrepancies = []
 
         for direction_chunk in directions.split(self.slice_chunk_size, dim=1):
@@ -117,7 +120,7 @@ class SIGRegLoss(nn.Module):
             imag_sum = torch.sin(angles).sum(dim=0)
             real = self._global_mean(real_sum, samples.shape[0])
             imag = self._global_mean(imag_sum, samples.shape[0])
-            error = target_cf * (
+            error = integration_weight * (
                 (real - target_cf).square() + imag.square()
             )
             discrepancies.append(torch.trapz(error, t_grid, dim=1))

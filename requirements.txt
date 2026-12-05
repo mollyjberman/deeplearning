@@ -13,3 +13,4 @@ timm>=0.9.0
 psutil>=5.0.0
 ruamel.yaml>=0.17.0
 the-well
+pytest>=8.0.0

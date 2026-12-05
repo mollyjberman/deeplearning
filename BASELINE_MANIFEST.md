@@ -61,6 +61,29 @@ The first refactor must preserve this numerical behavior before making any delib
 
 These observations must be demonstrated by tests before introducing corrected SIGReg. Preserve this implementation under the explicit name `legacy_sigreg` for reproducibility.
 
+## Baseline test evidence
+
+Step 3 added permanent tests under `tests/`. Run them with:
+
+```bash
+python -m pytest -q
+```
+
+The tests establish that:
+
+- prediction-only loss is exactly scaled MSE;
+- VICReg produces finite gradients;
+- its variance term detects a constant representation;
+- its covariance term detects duplicated dimensions;
+- VICReg treats spatial-temporal sites as samples and channels as features;
+- legacy SIGReg produces finite gradients;
+- the legacy wrapper repeats the same projection sequence on every call;
+- a persistent `BCS` object would advance its projection sequence;
+- legacy SIGReg instead treats each full video as one flattened feature vector;
+- unknown loss names and invalid slice counts fail clearly.
+
+These tests document baseline behavior. They do not make the legacy behavior scientifically correct; corrected SIGReg is a separate implementation step.
+
 ## Fixed assignment invariants
 
 - Train from scratch on `active_matter` only.

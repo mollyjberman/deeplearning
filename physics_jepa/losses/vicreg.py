@@ -4,7 +4,6 @@ from collections import defaultdict
 
 import torch
 import torch.nn.functional as F
-from einops import rearrange
 from torch import nn
 
 
@@ -18,8 +17,8 @@ def vicreg_loss_3d(
     """Compute the baseline VICReg loss for ``(B, C, T, H, W)`` tensors."""
 
     # Flatten to (N, C) where N = B*T*H*W.
-    x = rearrange(x, "b c t h w -> (b t h w) c")
-    y = rearrange(y, "b c t h w -> (b t h w) c")
+    x = x.permute(0, 2, 3, 4, 1).reshape(-1, x.shape[1])
+    y = y.permute(0, 2, 3, 4, 1).reshape(-1, y.shape[1])
 
     n_samples = x.shape[0]
 

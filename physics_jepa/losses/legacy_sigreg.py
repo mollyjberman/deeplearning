@@ -3,7 +3,6 @@
 import torch
 import torch.distributed as dist
 import torch.nn.functional as F
-from einops import rearrange
 from torch import nn
 
 
@@ -12,7 +11,9 @@ class BCS(nn.Module):
 
     def __init__(self, num_slices=1024):
         super().__init__()
-        self.num_slices = num_slices
+        if int(num_slices) <= 0:
+            raise ValueError(f"num_slices must be positive, got {num_slices!r}")
+        self.num_slices = int(num_slices)
         self.step = 0
 
     @staticmethod
@@ -57,8 +58,8 @@ def vicreg_loss_bcs(x, y, sim_coeff, bcs_coeff, num_slices=1024):
 
     bcs = BCS(num_slices=num_slices)
 
-    x = rearrange(x, "b c t h w -> b (t h w c)")
-    y = rearrange(y, "b c t h w -> b (t h w c)")
+    x = x.permute(0, 2, 3, 4, 1).reshape(x.shape[0], -1)
+    y = y.permute(0, 2, 3, 4, 1).reshape(y.shape[0], -1)
 
     sim_loss = F.mse_loss(x, y)
     bcs_loss = bcs(x, y)
@@ -75,6 +76,8 @@ class LegacySIGRegLoss(nn.Module):
 
     def __init__(self, sim_coeff=1.0, bcs_coeff=1.0, num_slices=1024):
         super().__init__()
+        if int(num_slices) <= 0:
+            raise ValueError(f"num_slices must be positive, got {num_slices!r}")
         self.sim_coeff = float(sim_coeff)
         self.bcs_coeff = float(bcs_coeff)
         self.num_slices = int(num_slices)

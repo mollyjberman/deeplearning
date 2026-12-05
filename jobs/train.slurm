@@ -27,6 +27,9 @@ source /scratch/mjb9467/env.sh
 
 export PIP_CACHE_DIR="$RUNTIME_DIR/pip-cache"
 export PYTHONUNBUFFERED=1
+# Some Burst compute-node srun environments omit USER even though the batch
+# shell has an account identity. OmegaConf resolves scratch paths from USER.
+export USER=${USER:-$(id -un)}
 
 cd "$PROJECT_DIR"
 
@@ -53,6 +56,7 @@ if [[ -z "$PYTHON_BIN" || ! -x "$PYTHON_BIN" ]]; then
   exit 2
 fi
 echo "Python executable: $PYTHON_BIN"
+echo "Runtime user: $USER"
 
 TRAIN_PID=""
 REQUEUE_REQUESTED=0
@@ -76,7 +80,8 @@ handle_preemption() {
 
 trap handle_preemption USR1 TERM
 
-srun --unbuffered "$PYTHON_BIN" -m physics_jepa.train_jepa \
+srun --unbuffered --export=ALL,USER="$USER" \
+  "$PYTHON_BIN" -m physics_jepa.train_jepa \
   configs/train_activematter_fall26.yaml \
   "train.run_dir=$RUN_DIR" \
   "train.resume_from=$RESUME_FROM" \

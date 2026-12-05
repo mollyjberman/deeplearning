@@ -45,7 +45,9 @@ def test_slurm_job_launches_resolved_conda_python():
     root = Path(__file__).resolve().parents[1]
     script = (root / "jobs/train.slurm").read_text()
     assert "PYTHON_BIN=$(command -v python)" in script
-    assert 'srun --unbuffered "$PYTHON_BIN" -m physics_jepa.train_jepa' in script
+    assert "export USER=${USER:-$(id -un)}" in script
+    assert '--export=ALL,USER="$USER"' in script
+    assert '"$PYTHON_BIN" -m physics_jepa.train_jepa' in script
 
 
 def test_requeue_smoke_targets_the_batch_step():

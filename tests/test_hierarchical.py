@@ -1,0 +1,164 @@
+import copy
+
+import pytest
+import torch
+import torch.nn.functional as F
+
+from physics_jepa.losses import HierarchicalSIGRegLoss, build_jepa_loss
+
+
+def make_latents(seed=30, requires_grad=False):
+    generator = torch.Generator().manual_seed(seed)
+    tensors = [torch.randn(3, 6, 2, 4, 4, generator=generator) for _ in range(3)]
+    if requires_grad:
+        tensors = [value.requires_grad_() for value in tensors]
+    return tensors
+
+
+def test_factory_builds_hierarchical_sigreg():
+    loss = build_jepa_loss(
+        "hierarchical_sigreg", global_coeff=1, local_coeff=2, dynamic_coeff=3
+    )
+    assert isinstance(loss, HierarchicalSIGRegLoss)
+    assert (loss.global_coeff, loss.local_coeff, loss.dynamic_coeff) == (1, 2, 3)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"dynamic_type": "temporal"}, "Unknown dynamic_type"),
+        ({"global_coeff": -1}, "global_coeff must be nonnegative"),
+        ({"local_coeff": -1}, "local_coeff must be nonnegative"),
+        ({"dynamic_coeff": -1}, "dynamic_coeff must be nonnegative"),
+        ({"num_local_samples": 0}, "num_local_samples must be positive"),
+        ({"num_dynamic_samples": 0}, "num_dynamic_samples must be positive"),
+        ({"dynamic_variance_gamma": -1}, "variance_gamma must be nonnegative"),
+        ({"sigreg_eps": 0}, "eps must be positive"),
+    ],
+)
+def test_hierarchical_configuration_validation(kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        build_jepa_loss("hierarchical_sigreg", **kwargs)
+
+
+def test_disabled_hierarchy_is_exact_prediction_objective_without_context():
+    prediction, target, _ = make_latents()
+    losses = HierarchicalSIGRegLoss(sim_coeff=2.5)(prediction, target)
+    expected = F.mse_loss(prediction, target)
+    torch.testing.assert_close(losses["repr_loss"], expected)
+    torch.testing.assert_close(losses["loss"], 2.5 * expected)
+    torch.testing.assert_close(losses["anticollapse_loss"], expected.new_zeros(()))
+
+
+def test_dynamic_term_requires_context_but_static_terms_do_not():
+    prediction, target, _ = make_latents()
+    static_loss = HierarchicalSIGRegLoss(
+        global_coeff=1, local_coeff=1, num_slices=8
+    )
+    assert torch.isfinite(static_loss(prediction, target)["loss"])
+    with pytest.raises(ValueError, match="context embeddings are required"):
+        HierarchicalSIGRegLoss(dynamic_coeff=1)(prediction, target)
+
+
+def test_global_term_pools_all_latent_sites(monkeypatch):
+    prediction, target, _ = make_latents()
+    loss_fn = HierarchicalSIGRegLoss(global_coeff=1, num_slices=8)
+    observed = []
+
+    def capture(prediction_samples, target_samples):
+        observed.append((prediction_samples.shape, target_samples.shape))
+        zero = prediction_samples.sum() * 0
+        return zero, zero, zero
+
+    monkeypatch.setattr(loss_fn.global_sigreg, "two_branch_distribution_loss", capture)
+    loss_fn(prediction, target)
+    assert observed == [(torch.Size([3, 6]), torch.Size([3, 6]))]
+
+
+def test_local_term_uses_bounded_sites_as_samples(monkeypatch):
+    prediction, target, _ = make_latents()
+    loss_fn = HierarchicalSIGRegLoss(
+        local_coeff=1, num_local_samples=17, num_slices=8
+    )
+    observed = []
+
+    def capture(prediction_samples, target_samples):
+        observed.append((prediction_samples.shape, target_samples.shape))
+        zero = prediction_samples.sum() * 0
+        return zero, zero, zero
+
+    monkeypatch.setattr(loss_fn.local_sigreg, "two_branch_distribution_loss", capture)
+    loss_fn(prediction, target)
+    assert observed == [(torch.Size([17, 6]), torch.Size([17, 6]))]
+
+
+def test_dynamic_samples_are_context_to_target_window_transitions():
+    prediction, target, context = make_latents()
+    loss_fn = HierarchicalSIGRegLoss(num_dynamic_samples=10_000)
+    prediction_delta, target_delta = loss_fn._transition_samples(
+        prediction, target, context
+    )
+    torch.testing.assert_close(
+        prediction_delta, loss_fn._flatten_sites(prediction - context)
+    )
+    torch.testing.assert_close(target_delta, loss_fn._flatten_sites(target - context))
+
+
+def test_dynamic_variance_penalizes_collapsed_transitions_more():
+    loss_fn = HierarchicalSIGRegLoss(dynamic_coeff=1, variance_gamma=1)
+    collapsed = torch.zeros(4096, 6)
+    varied = torch.randn(4096, 6, generator=torch.Generator().manual_seed(31))
+    collapsed_loss = loss_fn._dynamic_variance_loss(collapsed, collapsed)
+    varied_loss = loss_fn._dynamic_variance_loss(varied, varied)
+    assert collapsed_loss > varied_loss
+    assert varied_loss < 0.03
+
+
+@pytest.mark.parametrize("dynamic_type", ["variance", "sigreg"])
+def test_all_hierarchical_terms_are_finite_and_differentiable(dynamic_type):
+    prediction, target, context = make_latents(requires_grad=True)
+    loss_fn = HierarchicalSIGRegLoss(
+        sim_coeff=2,
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        dynamic_type=dynamic_type,
+        num_slices=8,
+        num_local_samples=32,
+        num_dynamic_samples=32,
+        slice_chunk_size=4,
+    )
+    losses = loss_fn(prediction, target, context=context)
+    losses["loss"].backward()
+    for name in (
+        "loss", "repr_loss", "anticollapse_loss", "global_loss",
+        "local_loss", "dynamic_loss",
+    ):
+        assert losses[name].ndim == 0 and torch.isfinite(losses[name])
+    for value in (prediction, target, context):
+        assert value.grad is not None and torch.isfinite(value.grad).all()
+        assert value.grad.abs().sum() > 0
+
+
+def test_hierarchical_sampling_state_survives_state_dict_roundtrip():
+    prediction, target, context = make_latents()
+    original = HierarchicalSIGRegLoss(
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        dynamic_type="sigreg",
+        num_slices=8,
+        num_local_samples=17,
+        num_dynamic_samples=19,
+        slice_chunk_size=4,
+        base_seed=44,
+    )
+    original(prediction, target, context=context)
+    saved_state = copy.deepcopy(original.state_dict())
+    restored = copy.deepcopy(original)
+    restored.load_state_dict(saved_state)
+    original_next = original(prediction, target, context=context)
+    restored_next = restored(prediction, target, context=context)
+    for name in original_next:
+        torch.testing.assert_close(original_next[name], restored_next[name])
+    assert restored.sampling_step.item() == 2

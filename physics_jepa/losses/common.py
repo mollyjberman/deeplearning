@@ -12,7 +12,12 @@ class PredictionOnlyLoss(nn.Module):
         super().__init__()
         self.sim_coeff = float(sim_coeff)
 
-    def forward(self, prediction: torch.Tensor, target: torch.Tensor):
+    def forward(
+        self,
+        prediction: torch.Tensor,
+        target: torch.Tensor,
+        context=None,
+    ):
         prediction_loss = F.mse_loss(prediction, target)
         return {
             "loss": self.sim_coeff * prediction_loss,

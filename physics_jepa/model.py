@@ -25,6 +25,14 @@ def get_model_and_loss_cnn(
     sigreg_t_points=17,
     sigreg_slice_chunk_size=64,
     sigreg_seed=0,
+    global_coeff=0.0,
+    local_coeff=0.0,
+    dynamic_coeff=0.0,
+    dynamic_type="variance",
+    num_local_samples=1024,
+    num_dynamic_samples=1024,
+    dynamic_variance_gamma=1.0,
+    sigreg_eps=1e-4,
 ):
     encoder = ConvEncoder(
         dims=dims,
@@ -44,6 +52,14 @@ def get_model_and_loss_cnn(
         sigreg_t_points=sigreg_t_points,
         sigreg_slice_chunk_size=sigreg_slice_chunk_size,
         sigreg_seed=sigreg_seed,
+        global_coeff=global_coeff,
+        local_coeff=local_coeff,
+        dynamic_coeff=dynamic_coeff,
+        dynamic_type=dynamic_type,
+        num_local_samples=num_local_samples,
+        num_dynamic_samples=num_dynamic_samples,
+        dynamic_variance_gamma=dynamic_variance_gamma,
+        sigreg_eps=sigreg_eps,
     )
     predictor = ConvPredictor(dims=list(reversed(encoder.dims))[:2])
     

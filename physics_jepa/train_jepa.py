@@ -17,9 +17,13 @@ class JepaTrainer(Trainer):
         
         # Compute loss on projected embeddings
         if len(pred.shape) < 5:
-            loss_dict = loss_fn(pred.unsqueeze(2), tgt_embed.unsqueeze(2))
+            loss_dict = loss_fn(
+                pred.unsqueeze(2),
+                tgt_embed.unsqueeze(2),
+                context=ctx_embed.unsqueeze(2),
+            )
         else:
-            loss_dict = loss_fn(pred, tgt_embed)
+            loss_dict = loss_fn(pred, tgt_embed, context=ctx_embed)
 
         return pred, loss_dict
 

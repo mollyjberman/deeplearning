@@ -82,7 +82,7 @@ class LegacySIGRegLoss(nn.Module):
         self.bcs_coeff = float(bcs_coeff)
         self.num_slices = int(num_slices)
 
-    def forward(self, prediction, target):
+    def forward(self, prediction, target, context=None):
         if (
             dist.is_available()
             and dist.is_initialized()

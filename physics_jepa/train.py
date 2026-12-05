@@ -298,6 +298,18 @@ class Trainer:
                     "sigreg_slice_chunk_size", 64
                 ),
                 sigreg_seed=self.train_cfg.get("sigreg_seed", 0),
+                global_coeff=self.train_cfg.get("global_coeff", 0.0),
+                local_coeff=self.train_cfg.get("local_coeff", 0.0),
+                dynamic_coeff=self.train_cfg.get("dynamic_coeff", 0.0),
+                dynamic_type=self.train_cfg.get("dynamic_type", "variance"),
+                num_local_samples=self.train_cfg.get("num_local_samples", 1024),
+                num_dynamic_samples=self.train_cfg.get(
+                    "num_dynamic_samples", 1024
+                ),
+                dynamic_variance_gamma=self.train_cfg.get(
+                    "dynamic_variance_gamma", 1.0
+                ),
+                sigreg_eps=self.train_cfg.get("sigreg_eps", 1e-4),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:

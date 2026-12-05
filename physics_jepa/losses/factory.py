@@ -1,6 +1,7 @@
 """Central construction of JEPA training losses."""
 
 from .common import PredictionOnlyLoss
+from .hierarchical import HierarchicalSIGRegLoss
 from .legacy_sigreg import LegacySIGRegLoss
 from .sigreg import SIGRegLoss
 from .vicreg import VICRegLoss
@@ -11,6 +12,7 @@ SUPPORTED_LOSSES = (
     "vicreg",
     "legacy_sigreg",
     "sigreg",
+    "hierarchical_sigreg",
 )
 
 
@@ -27,6 +29,14 @@ def build_jepa_loss(
     sigreg_t_points=17,
     sigreg_slice_chunk_size=64,
     sigreg_seed=0,
+    global_coeff=0.0,
+    local_coeff=0.0,
+    dynamic_coeff=0.0,
+    dynamic_type="variance",
+    num_local_samples=1024,
+    num_dynamic_samples=1024,
+    dynamic_variance_gamma=1.0,
+    sigreg_eps=1e-4,
 ):
     """Build one explicit JEPA loss wrapper.
 
@@ -66,6 +76,24 @@ def build_jepa_loss(
             t_max=sigreg_t_max,
             t_points=sigreg_t_points,
             slice_chunk_size=sigreg_slice_chunk_size,
+            base_seed=sigreg_seed,
+        )
+    if name == "hierarchical_sigreg":
+        return HierarchicalSIGRegLoss(
+            sim_coeff=sim_coeff,
+            global_coeff=global_coeff,
+            local_coeff=local_coeff,
+            dynamic_coeff=dynamic_coeff,
+            dynamic_type=dynamic_type,
+            num_slices=num_slices,
+            num_local_samples=num_local_samples,
+            num_dynamic_samples=num_dynamic_samples,
+            t_min=sigreg_t_min,
+            t_max=sigreg_t_max,
+            t_points=sigreg_t_points,
+            slice_chunk_size=sigreg_slice_chunk_size,
+            variance_gamma=dynamic_variance_gamma,
+            eps=sigreg_eps,
             base_seed=sigreg_seed,
         )
 

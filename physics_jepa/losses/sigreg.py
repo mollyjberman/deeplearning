@@ -131,11 +131,11 @@ class SIGRegLoss(nn.Module):
             directions = self.sample_directions(samples.shape[1], samples.device)
         return self.epps_pulley(samples, directions)
 
-    def forward(self, prediction, target):
-        prediction_loss = F.mse_loss(prediction, target)
-        prediction_samples = self.flatten_sites(prediction)
-        target_samples = self.flatten_sites(target)
+    def two_branch_distribution_loss(self, prediction_samples, target_samples):
+        """Regularize two ``N x D`` branches using shared random directions."""
 
+        if prediction_samples.ndim != 2 or target_samples.ndim != 2:
+            raise ValueError("SIGReg branches must both be N x D matrices")
         if prediction_samples.shape[1] != target_samples.shape[1]:
             raise ValueError("prediction and target feature dimensions must match")
 
@@ -146,6 +146,19 @@ class SIGRegLoss(nn.Module):
         target_sigreg = self.epps_pulley(target_samples, directions)
         sigreg_loss = (prediction_sigreg + target_sigreg) / 2
         self.projection_step.add_(1)
+        return sigreg_loss, prediction_sigreg, target_sigreg
+
+    def forward(self, prediction, target, context=None):
+        prediction_loss = F.mse_loss(prediction, target)
+        prediction_samples = self.flatten_sites(prediction)
+        target_samples = self.flatten_sites(target)
+
+        sigreg_loss, prediction_sigreg, target_sigreg = (
+            self.two_branch_distribution_loss(
+                prediction_samples,
+                target_samples,
+            )
+        )
 
         return {
             "loss": (

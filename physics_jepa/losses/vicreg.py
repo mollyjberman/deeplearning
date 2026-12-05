@@ -183,7 +183,7 @@ class VICRegLoss(nn.Module):
         self.zscore_for_cov = bool(zscore_for_cov)
         self.adaptive_cov_scale = bool(adaptive_cov_scale)
 
-    def forward(self, prediction, target):
+    def forward(self, prediction, target, context=None):
         return vicreg_loss_3d(
             prediction,
             target,

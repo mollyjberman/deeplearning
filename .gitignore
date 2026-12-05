@@ -12,3 +12,11 @@ figures/
 */*.ipynb
 *.ipynb
 .claude
+
+# Local data and generated training artifacts
+data/
+checkpoints/
+dataset_cache/
+embeddings/
+logs/
+.env

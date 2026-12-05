@@ -7,6 +7,7 @@ The JEPA loss is selected explicitly with `model.loss`.
 | `none` | Prediction MSE only; no anti-collapse term |
 | `vicreg` | Supplied VICReg behavior (default) |
 | `legacy_sigreg` | Supplied BCS/SIGReg call pattern preserved exactly |
+| `sigreg` | Corrected site-wise SIGReg with resampled projections |
 
 `gaussian_matching` remains a backward-compatible alias for `legacy_sigreg`.
 
@@ -24,6 +25,10 @@ python -m physics_jepa.train_jepa \
 python -m physics_jepa.train_jepa \
   configs/train_activematter_fall26.yaml \
   model.loss=legacy_sigreg
+
+python -m physics_jepa.train_jepa \
+  configs/train_activematter_fall26.yaml \
+  model.loss=sigreg
 ```
 
-Corrected `sigreg` and the proposed `hierarchical_sigreg` modes are intentionally not registered yet. They will be added only after Step 3 tests document the baseline failures and Step 4 implements corrected behavior.
+The proposed `hierarchical_sigreg` mode is intentionally not registered yet. It will be added only after corrected SIGReg passes its Step 4 tests.

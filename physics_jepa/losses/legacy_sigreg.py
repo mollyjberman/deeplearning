@@ -83,6 +83,15 @@ class LegacySIGRegLoss(nn.Module):
         self.num_slices = int(num_slices)
 
     def forward(self, prediction, target):
+        if (
+            dist.is_available()
+            and dist.is_initialized()
+            and dist.get_world_size() > 1
+        ):
+            raise RuntimeError(
+                "legacy_sigreg preserves a broken distributed aggregation path "
+                "and is supported only on one process; use corrected sigreg for DDP"
+            )
         return vicreg_loss_bcs(
             prediction,
             target,

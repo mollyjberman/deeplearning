@@ -20,6 +20,11 @@ def get_model_and_loss_cnn(
     bcs_coeff=1,
     num_slices=1024,
     loss_name="vicreg",
+    sigreg_t_min=-4.0,
+    sigreg_t_max=4.0,
+    sigreg_t_points=17,
+    sigreg_slice_chunk_size=64,
+    sigreg_seed=0,
 ):
     encoder = ConvEncoder(
         dims=dims,
@@ -34,6 +39,11 @@ def get_model_and_loss_cnn(
         cov_coeff=cov_coeff,
         bcs_coeff=bcs_coeff,
         num_slices=num_slices,
+        sigreg_t_min=sigreg_t_min,
+        sigreg_t_max=sigreg_t_max,
+        sigreg_t_points=sigreg_t_points,
+        sigreg_slice_chunk_size=sigreg_slice_chunk_size,
+        sigreg_seed=sigreg_seed,
     )
     predictor = ConvPredictor(dims=list(reversed(encoder.dims))[:2])
     

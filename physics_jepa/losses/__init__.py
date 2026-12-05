@@ -3,6 +3,7 @@
 from .common import PredictionOnlyLoss
 from .factory import SUPPORTED_LOSSES, build_jepa_loss
 from .legacy_sigreg import BCS, LegacySIGRegLoss, vicreg_loss_bcs
+from .sigreg import SIGRegLoss
 from .vicreg import VICRegLoss, vicreg_loss, vicreg_loss_3d
 
 __all__ = [
@@ -10,6 +11,7 @@ __all__ = [
     "LegacySIGRegLoss",
     "PredictionOnlyLoss",
     "SUPPORTED_LOSSES",
+    "SIGRegLoss",
     "VICRegLoss",
     "build_jepa_loss",
     "vicreg_loss",

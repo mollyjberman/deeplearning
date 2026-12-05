@@ -4,6 +4,8 @@ import torch
 import physics_jepa.losses.legacy_sigreg as legacy_module
 import physics_jepa.losses.vicreg as vicreg_module
 from physics_jepa.losses import BCS, build_jepa_loss, vicreg_loss
+from physics_jepa.losses import vicreg_loss_3d
+from tests.reference_vicreg import reference_vicreg_loss_3d
 
 
 EXPECTED_VICREG_KEYS = {
@@ -36,6 +38,35 @@ def test_prediction_only_is_exact_scaled_mse():
     expected_mse = torch.tensor(2.5)
     torch.testing.assert_close(losses["repr_loss"], expected_mse)
     torch.testing.assert_close(losses["loss"], 3 * expected_mse)
+
+
+def test_refactored_vicreg_exactly_matches_frozen_baseline():
+    generator = torch.Generator().manual_seed(101)
+    prediction = torch.randn(3, 8, 2, 4, 4, generator=generator)
+    target = torch.randn(3, 8, 2, 4, 4, generator=generator)
+
+    torch.manual_seed(17)
+    expected = reference_vicreg_loss_3d(
+        prediction,
+        target,
+        sim_coeff=2,
+        std_coeff=40,
+        cov_coeff=2,
+        n_chunks=5,
+    )
+    torch.manual_seed(17)
+    actual = vicreg_loss_3d(
+        prediction,
+        target,
+        sim_coeff=2,
+        std_coeff=40,
+        cov_coeff=2,
+        n_chunks=5,
+    )
+
+    assert actual.keys() == expected.keys()
+    for name in expected:
+        torch.testing.assert_close(actual[name], expected[name], rtol=0, atol=0)
 
 
 def test_vicreg_outputs_are_finite_scalars_and_backpropagate():
@@ -175,6 +206,17 @@ def test_legacy_wrapper_repeats_projection_sequence_every_call():
     # wrapper reconstructs BCS, so BCS.step returns to zero on every call.
     for name in first:
         torch.testing.assert_close(first[name], second[name], rtol=0, atol=0)
+
+
+def test_legacy_sigreg_rejects_multi_process_use(monkeypatch):
+    monkeypatch.setattr(legacy_module.dist, "is_available", lambda: True)
+    monkeypatch.setattr(legacy_module.dist, "is_initialized", lambda: True)
+    monkeypatch.setattr(legacy_module.dist, "get_world_size", lambda: 2)
+    loss_fn = build_jepa_loss("legacy_sigreg", num_slices=4)
+    value = torch.zeros(2, 2, 1, 1, 1)
+
+    with pytest.raises(RuntimeError, match="supported only on one process"):
+        loss_fn(value, value)
 
 
 def test_persistent_bcs_object_advances_projection_sequence():

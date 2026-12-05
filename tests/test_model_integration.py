@@ -1,0 +1,92 @@
+import sys
+import types
+from pathlib import Path
+
+import torch
+from torch import nn
+import yaml
+
+
+def _install_test_timm_stub_if_needed():
+    try:
+        import timm.models.layers  # noqa: F401
+        return
+    except ModuleNotFoundError:
+        pass
+
+    class DropPath(nn.Identity):
+        def __init__(self, drop_prob=0.0):
+            super().__init__()
+            self.drop_prob = drop_prob
+
+    timm = types.ModuleType("timm")
+    models = types.ModuleType("timm.models")
+    layers = types.ModuleType("timm.models.layers")
+    layers.DropPath = DropPath
+    timm.models = models
+    models.layers = layers
+    sys.modules["timm"] = timm
+    sys.modules["timm.models"] = models
+    sys.modules["timm.models.layers"] = layers
+
+
+_install_test_timm_stub_if_needed()
+
+from physics_jepa.losses import SIGRegLoss, VICRegLoss  # noqa: E402
+from physics_jepa.model import get_model_and_loss_cnn  # noqa: E402
+
+
+def test_model_builder_wires_explicit_loss_selection():
+    _, _, vicreg = get_model_and_loss_cnn(
+        dims=[4, 8, 16, 32],
+        num_res_blocks=[1, 1, 1, 1],
+        num_frames=4,
+        in_chans=2,
+        loss_name="vicreg",
+    )
+    _, _, sigreg = get_model_and_loss_cnn(
+        dims=[4, 8, 16, 32],
+        num_res_blocks=[1, 1, 1, 1],
+        num_frames=4,
+        in_chans=2,
+        loss_name="sigreg",
+        num_slices=8,
+        sigreg_slice_chunk_size=4,
+    )
+
+    assert isinstance(vicreg, VICRegLoss)
+    assert isinstance(sigreg, SIGRegLoss)
+
+
+def test_active_matter_config_exposes_corrected_sigreg_settings():
+    config_path = (
+        Path(__file__).resolve().parents[1]
+        / "configs"
+        / "train_activematter_fall26.yaml"
+    )
+    config = yaml.safe_load(config_path.read_text())
+
+    assert config["model"]["loss"] == "vicreg"
+    assert config["train"]["num_slices"] > 0
+    assert config["train"]["sigreg_t_points"] >= 2
+    assert config["train"]["sigreg_slice_chunk_size"] > 0
+
+
+def test_sigreg_integration_step_uses_only_embeddings():
+    _, _, loss_fn = get_model_and_loss_cnn(
+        dims=[4, 8, 16, 32],
+        num_res_blocks=[1, 1, 1, 1],
+        num_frames=4,
+        in_chans=2,
+        loss_name="sigreg",
+        num_slices=8,
+        sigreg_slice_chunk_size=4,
+    )
+    prediction = torch.randn(2, 32, 1, 2, 2, requires_grad=True)
+    target = torch.randn_like(prediction, requires_grad=True)
+
+    losses = loss_fn(prediction, target)
+    losses["loss"].backward()
+
+    assert prediction.grad is not None
+    assert target.grad is not None

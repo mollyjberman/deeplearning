@@ -1,7 +1,6 @@
 import torch
 import torch.nn.functional as F
 import torch.distributed as dist
-from torch.nn.parallel import DistributedDataParallel as DDP
 from torch.utils.data import IterableDataset
 from torch.nn import MSELoss
 
@@ -18,6 +17,7 @@ import gc
 from .data import get_train_dataloader_from_cfg, get_val_dataloader_from_cfg, get_dataset_metadata
 from .model import get_model_and_loss_cnn, get_autoencoder
 from .utils.model_utils import CosineLRScheduler
+from .utils.distributed import prepare_model_components
 from .utils.data_utils import mae
 from .utils.hydra import compose
 from .utils.misc import distprint
@@ -291,6 +291,13 @@ class Trainer:
                 bcs_coeff=self.train_cfg.get("bcs_coeff", 1),
                 num_slices=self.train_cfg.get("num_slices", 1024),
                 loss_name=self.cfg.model.get("loss", "vicreg"),
+                sigreg_t_min=self.train_cfg.get("sigreg_t_min", -4.0),
+                sigreg_t_max=self.train_cfg.get("sigreg_t_max", 4.0),
+                sigreg_t_points=self.train_cfg.get("sigreg_t_points", 17),
+                sigreg_slice_chunk_size=self.train_cfg.get(
+                    "sigreg_slice_chunk_size", 64
+                ),
+                sigreg_seed=self.train_cfg.get("sigreg_seed", 0),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:
@@ -351,12 +358,11 @@ class Trainer:
         else:
             raise ValueError(f"Invalid model objective: {self.cfg.model.objective}")
         
-        if self.world_size > 1:
-            for component in model_components:
-                component = DDP(component.to(self.rank), device_ids=[self.rank])
-        else:
-            for component in model_components:
-                component = component.to(self.rank)
+        model_components = prepare_model_components(
+            model_components,
+            device=self.rank,
+            world_size=self.world_size,
+        )
 
         if isinstance(loss_fn, torch.nn.Module):
             loss_fn = loss_fn.to(self.rank)

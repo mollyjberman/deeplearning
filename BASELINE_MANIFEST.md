@@ -84,6 +84,20 @@ The tests establish that:
 
 These tests document baseline behavior. They do not make the legacy behavior scientifically correct; corrected SIGReg is a separate implementation step.
 
+## Architecture behavior held fixed
+
+The supplied JEPA uses the same encoder for context and target, and gradients
+flow through both branches. It does not use target stop-gradient or a momentum
+target encoder. This behavior is held fixed for the primary loss comparison.
+Adding stop-gradient or an EMA target would be an architecture change and would
+require rerunning every baseline with the same architecture.
+
+The historical multi-GPU wrapper assignment discarded the constructed DDP
+objects. The implementation branch replaces the list with the retained DDP
+wrappers. `legacy_sigreg` is explicitly single-process-only because its supplied
+distributed aggregation calls an unavailable API; corrected `sigreg` implements
+differentiable global aggregation.
+
 ## Fixed assignment invariants
 
 - Train from scratch on `active_matter` only.

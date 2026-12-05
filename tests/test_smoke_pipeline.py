@@ -1,0 +1,107 @@
+import csv
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import torch
+from torch import nn
+
+from physics_jepa.checkpointing import (
+    atomic_save_checkpoint,
+    build_training_checkpoint,
+)
+
+
+METHODS = {
+    "prediction-only": "none",
+    "vicreg": "vicreg",
+    "legacy-sigreg": "legacy_sigreg",
+    "corrected-sigreg": "sigreg",
+    "hierarchical": "hierarchical_sigreg",
+}
+
+
+def test_smoke_subset_is_fixed_unique_and_small():
+    root = Path(__file__).resolve().parents[1]
+    subset = json.loads(
+        (root / "configs/subsets/active_matter_smoke.json").read_text()
+    )["subset_indices"]
+    assert subset == list(range(64))
+    assert len(subset) == len(set(subset))
+
+
+def test_smoke_submission_covers_all_required_objectives():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "scripts/submit_smoke_matrix.sh").read_text()
+    for method, loss in METHODS.items():
+        assert f"submit {method} {loss}" in script
+    assert "+dataset.subset_config_path=" in script
+    assert "+train.steps=8" in script
+    assert "train.target_global_batch_size=8" in script
+
+
+def test_requeue_smoke_targets_the_batch_step():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_requeue_smoke.sh").read_text()
+    trigger = (root / "scripts/trigger_requeue_smoke.sh").read_text()
+    assert "--job-name=requeue-smoke" in submit
+    assert "scontrol signal USR1 \"${JOB_ID}.batch\"" in trigger
+    assert '"$STATE" != "RUNNING"' in trigger
+
+
+def test_smoke_verifier_accepts_complete_finite_checkpoints(tmp_path):
+    runtime = tmp_path / "fall26"
+    manifest = runtime / "smoke-jobs.tsv"
+    runtime.mkdir()
+    rows = []
+    for index, (method, loss_name) in enumerate(METHODS.items(), start=1):
+        job_name = f"smoke-{method}"
+        run_dir = runtime / "checkpoints" / f"{job_name}-{index}"
+        model = nn.Linear(2, 2)
+        loss = nn.Identity()
+        optimizer = torch.optim.AdamW(model.parameters())
+        checkpoint = build_training_checkpoint(
+            model_components=[model],
+            loss_module=loss,
+            optimizer=optimizer,
+            scheduler=None,
+            epoch=1,
+            batch_in_epoch=0,
+            global_step=8,
+            config={
+                "model": {"loss": loss_name},
+                "train": {"include_labels": False},
+            },
+            metadata={"git_commit": "abc123"},
+        )
+        atomic_save_checkpoint(checkpoint, run_dir / "checkpoint-000000008.pt")
+        rows.append(
+            {
+                "method": method,
+                "job_id": str(index),
+                "job_name": job_name,
+                "git_commit": "abc123",
+            }
+        )
+    with manifest.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=rows[0], delimiter="\t")
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "scripts/verify_smoke_runs.py",
+            "--manifest",
+            str(manifest),
+            "--runtime-dir",
+            str(runtime),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    payload = json.loads(result.stdout)
+    assert len(payload["results"]) == 5
+    assert all(item["passed"] for item in payload["results"])

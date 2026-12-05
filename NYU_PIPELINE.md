@@ -72,4 +72,42 @@ Before production experiments, perform one short Burst smoke run, send it a
 USR1 signal with `scontrol`, and confirm that the log reports the same run
 directory, a non-null resume source, and an increasing global step.
 
+## Step 8 smoke matrix
+
+The tracked smoke subset contains 64 deterministic indices and is for pipeline
+debugging only. It must never be reported as a scientific result. Submit the
+five required objective checks with:
+
+```bash
+cd /scratch/mjb9467/project
+./scripts/ood_update.sh
+./scripts/submit_smoke_matrix.sh
+./scripts/training_status.sh
+```
+
+After all five jobs finish, validate their full-state checkpoints:
+
+```bash
+python scripts/verify_smoke_runs.py \
+  --manifest /scratch/mjb9467/fall26/smoke-jobs.tsv \
+  --output /scratch/mjb9467/fall26/smoke-verification.json
+```
+
+The verifier requires eight completed steps, finite model/loss state, the exact
+submitted Git commit, the expected objective name, and disabled pretraining
+labels. Passing this smoke matrix authorizes embedding-export testing; it does
+not authorize scientific conclusions.
+
+Test the actual Slurm requeue path separately:
+
+```bash
+job_output=$(./scripts/submit_requeue_smoke.sh)
+echo "$job_output"
+# After squeue reports RUNNING, use the printed job ID:
+./scripts/trigger_requeue_smoke.sh JOB_ID
+```
+
+The same Slurm job should return to the queue and its next log segment should
+report a non-null checkpoint resume source with an increasing global step.
+
 Do not run training on a login node or in a zero-GPU Jupyter session.

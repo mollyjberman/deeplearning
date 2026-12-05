@@ -148,7 +148,10 @@ class SIGRegLoss(nn.Module):
         prediction_sigreg = self.epps_pulley(prediction_samples, directions)
         target_sigreg = self.epps_pulley(target_samples, directions)
         sigreg_loss = (prediction_sigreg + target_sigreg) / 2
-        self.projection_step.add_(1)
+        # Validation must not alter the projection stream used by later
+        # optimizer steps; otherwise validation cadence changes training.
+        if self.training:
+            self.projection_step.add_(1)
         return sigreg_loss, prediction_sigreg, target_sigreg
 
     def forward(self, prediction, target, context=None):

@@ -247,6 +247,8 @@ class Trainer:
             epochs = range(start_epoch, self.train_cfg.num_epochs)
 
         for epoch in epochs:
+            if isinstance(loss_fn, torch.nn.Module):
+                loss_fn.train()
             if hasattr(self.train_loader.sampler, "set_epoch"):
                 self.train_loader.sampler.set_epoch(epoch)
             if hasattr(self.train_loader.dataset, "set_epoch"):
@@ -420,6 +422,8 @@ class Trainer:
 
         for component in model_components:
             component.eval()
+        if isinstance(loss_fn, torch.nn.Module):
+            loss_fn.eval()
         if hasattr(self.val_loader.sampler, "set_epoch"):
             self.val_loader.sampler.set_epoch(epoch)
         if hasattr(self.val_loader.dataset, "set_epoch"):

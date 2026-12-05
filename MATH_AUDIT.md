@@ -67,6 +67,15 @@ All production jobs currently use one GPU. The corrected SIGReg statistic has
 global distributed aggregation, while the variance dynamic term should be
 extended with distributed moments before any multi-GPU scientific run.
 
+The active-matter baseline injects independent noise into context and target
+windows. Consequently, a transition statistic on `target - context` contains
+both physical change and augmentation noise. Dynamic-term conclusions must
+therefore be supported by a matched `noise_std=0` sensitivity run; otherwise
+the term cannot be interpreted as isolating physical dynamics.
+
+Random-projection and site-sampling counters advance only in training mode.
+Validation is observational and cannot change later training projections.
+
 ## Rank and spectrum diagnostics
 
 The diagnostics intentionally report different spectra for different

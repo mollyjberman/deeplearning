@@ -162,3 +162,25 @@ def test_hierarchical_sampling_state_survives_state_dict_roundtrip():
     for name in original_next:
         torch.testing.assert_close(original_next[name], restored_next[name])
     assert restored.sampling_step.item() == 2
+
+
+def test_hierarchical_eval_does_not_advance_sampling_state():
+    prediction, target, context = make_latents()
+    loss_fn = HierarchicalSIGRegLoss(
+        local_coeff=1,
+        dynamic_coeff=1,
+        num_slices=4,
+        num_local_samples=4,
+        num_dynamic_samples=4,
+        t_points=5,
+    )
+
+    loss_fn.eval()
+    loss_fn(prediction, target, context=context)
+    assert loss_fn.sampling_step.item() == 0
+    assert loss_fn.local_sigreg.projection_step.item() == 0
+
+    loss_fn.train()
+    loss_fn(prediction, target, context=context)
+    assert loss_fn.sampling_step.item() == 1
+    assert loss_fn.local_sigreg.projection_step.item() == 1

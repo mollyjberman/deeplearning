@@ -219,7 +219,9 @@ class HierarchicalSIGRegLoss(nn.Module):
                     dynamic_target_loss=dynamic_target,
                 )
 
-        if self.local_coeff > 0 or self.dynamic_coeff > 0:
+        # Keep evaluation observational so validation cadence cannot change
+        # the site samples used by later training updates.
+        if self.training and (self.local_coeff > 0 or self.dynamic_coeff > 0):
             self.sampling_step.add_(1)
 
         anticollapse_loss = (

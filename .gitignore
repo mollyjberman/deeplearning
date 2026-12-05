@@ -20,3 +20,12 @@ dataset_cache/
 embeddings/
 logs/
 .env
+
+# Experiment outputs: keep only documentation and small curated summaries.
+artifacts/*
+!artifacts/README.md
+results/raw/*
+!results/raw/README.md
+results/checkpoints/
+results/embeddings/
+results/logs/

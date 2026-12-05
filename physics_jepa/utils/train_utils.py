@@ -2,7 +2,23 @@ import torch
 import torch.distributed as dist
 import torch.nn.functional as F
 import os
-import wandb
+
+
+def should_step_optimizer(batch_index, grad_accum_steps):
+    """Return true after a complete one-indexed accumulation window."""
+
+    if int(grad_accum_steps) <= 0:
+        raise ValueError("grad_accum_steps must be positive")
+    return (int(batch_index) + 1) % int(grad_accum_steps) == 0
+
+
+def incomplete_gradient_scale(num_batches, grad_accum_steps):
+    """Correct final partial-window gradients that were divided by full size."""
+
+    if int(grad_accum_steps) <= 0:
+        raise ValueError("grad_accum_steps must be positive")
+    remainder = int(num_batches) % int(grad_accum_steps)
+    return 1.0 if remainder == 0 else int(grad_accum_steps) / remainder
 
 def ddp_setup():
     dist.init_process_group(backend="nccl")
@@ -27,6 +43,8 @@ def gather_losses_and_report(epoch_losses_dict, other_metrics, rank, world_size,
         to_report = compute_metric_means(gathered_losses_dicts, split=split, num_steps=num_steps)
         to_report.update(other_metrics)
         if not dry_run:
+            import wandb
+
             wandb.log(to_report)
     
     del gathered_losses_dicts

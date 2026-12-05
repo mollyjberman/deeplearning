@@ -24,7 +24,12 @@ from .utils.distributed import prepare_model_components
 from .utils.data_utils import mae
 from .utils.hydra import compose
 from .utils.misc import distprint
-from .utils.train_utils import ddp_setup, gather_losses_and_report
+from .utils.train_utils import (
+    ddp_setup,
+    gather_losses_and_report,
+    incomplete_gradient_scale,
+    should_step_optimizer,
+)
 from .utils.model_summary import summarize_convs
 from .attentive_pooler import AttentiveClassifier
 from .checkpointing import (
@@ -35,11 +40,17 @@ from .checkpointing import (
     source_metadata,
     unwrap_module,
 )
+from .data_contracts import enforce_label_free_pretraining
 
 class Trainer:
     def __init__(self, cfg, stage="train"):
         self.cfg = cfg
         self.train_cfg = cfg[stage]
+        enforce_label_free_pretraining(
+            stage=stage,
+            objective=self.cfg.model.objective,
+            include_labels=self.train_cfg.get("include_labels", False),
+        )
 
         if self.cfg.model.get("vit_equivalency", None) == 'tiny':
             assert self.cfg.model.dims[-1] == 384, "dims must be [48, 96, 192, 384] for tiny vit equivalency"
@@ -127,7 +138,10 @@ class Trainer:
         if self.train_cfg.get("lr_scheduler", None) == "cosine":
             max_lr = self.train_cfg.get("lr", self.train_cfg.lr)
             min_lr = self.train_cfg.get("min_lr", 1e-6)
-            warmup_steps_from_epochs = self.train_cfg.get("lr_scheduler_warmup_epochs", 0) * len(self.train_loader) if isinstance(self.train_loader.dataset, IterableDataset) else 0
+            warmup_steps_from_epochs = (
+                self.train_cfg.get("lr_scheduler_warmup_epochs", 0)
+                * len(self.train_loader)
+            )
             warmup_steps = max(self.train_cfg.get("lr_scheduler_warmup_steps", 0), warmup_steps_from_epochs)
             warmup_updates = (warmup_steps + grad_accum_steps - 1) // grad_accum_steps
             total_updates = (steps + grad_accum_steps - 1) // grad_accum_steps
@@ -166,6 +180,10 @@ class Trainer:
             resume_path = latest_valid_checkpoint(out_path)
         elif resume_setting:
             resume_path = Path(resume_setting)
+            if not resume_path.is_file():
+                raise FileNotFoundError(
+                    f"resume checkpoint does not exist: {resume_path}"
+                )
 
         start_epoch = 0
         start_batch = 0
@@ -187,15 +205,14 @@ class Trainer:
                 f"batch {start_batch}, global step {global_step}",
                 local_rank=self.rank,
             )
-        elif resume_setting and resume_setting != "auto":
-            raise FileNotFoundError(f"resume checkpoint does not exist: {resume_setting}")
-
         checkpoint_metadata = source_metadata(Path(__file__).resolve().parents[1])
         checkpoint_metadata["resume_source"] = (
             str(resume_path) if resume_path is not None else None
         )
+        last_checkpoint_step = global_step
 
         def save_full_checkpoint(epoch, batch_in_epoch, reason):
+            nonlocal last_checkpoint_step
             if self.rank != 0:
                 return None
             checkpoint_metadata["save_reason"] = reason
@@ -212,6 +229,7 @@ class Trainer:
             )
             path = out_path / f"checkpoint-{global_step:09d}.pt"
             atomic_save_checkpoint(checkpoint, path)
+            last_checkpoint_step = global_step
             print(f"full checkpoint ({reason}) saved to {path}", flush=True)
             return path
 
@@ -223,6 +241,8 @@ class Trainer:
         for epoch in epochs:
             if hasattr(self.train_loader.sampler, "set_epoch"):
                 self.train_loader.sampler.set_epoch(epoch)
+            if hasattr(self.train_loader.dataset, "set_epoch"):
+                self.train_loader.dataset.set_epoch(epoch)
             if self.train_cfg.get("not_from_embeddings", False): # compute embeddings at each epoch
                 model_components[0].eval()
                 model_components[1].train()
@@ -235,9 +255,11 @@ class Trainer:
                 start_time = datetime.datetime.now()
 
             optimizer.zero_grad(set_to_none=True)
+            last_batch_index = None
             for batch_index, batch in enumerate(self.train_loader):
                 if epoch == start_epoch and batch_index < start_batch:
                     continue
+                last_batch_index = batch_index
                 i = global_step
 
                 pred, loss_dict = self.step(batch, model_components, loss_fn, self.rank, log=(i == 0 and epoch % 10 == 0))
@@ -251,7 +273,9 @@ class Trainer:
                 loss = loss_dict['loss'] / grad_accum_steps
                 loss.backward()
 
-                optimizer_boundary = i % grad_accum_steps == 0
+                optimizer_boundary = should_step_optimizer(
+                    batch_index, grad_accum_steps
+                )
                 if optimizer_boundary:
                     optimizer.step()
                     optimizer.zero_grad(set_to_none=True)
@@ -266,7 +290,7 @@ class Trainer:
                 if i == 0:
                     distprint(f"batch {i} loss: {loss_dict['loss'].detach().cpu()}", local_rank=self.rank)
 
-                if i % self.train_cfg.report_every == 0:
+                if (i + 1) % self.train_cfg.report_every == 0:
                     # Get current learning rate from schedule
                     distprint(f"step {i}", local_rank=self.rank)
                     current_lr = lr_scheduler.get_last_lr()[0] if lr_scheduler is not None else self.train_cfg.lr
@@ -278,16 +302,15 @@ class Trainer:
                         elapsed_time = (datetime.datetime.now() - start_time).total_seconds() / 60
                         if i > 0 and not self.cfg.dry_run:
                             wandb.log({f'train/mins_per_{self.train_cfg.report_every}_steps': elapsed_time})
-                        if i / self.train_cfg.report_every == 1 and epoch == 0:
+                        if i + 1 == self.train_cfg.report_every and epoch == 0:
                             # Calculate expected time to completion at first report
                             self.time_to_completion(start_time, i, steps)
                         start_time = datetime.datetime.now()
                 
                 global_step += 1
                 save_every_steps = self.train_cfg.get("save_every_steps", None)
-                periodic_save = (
-                    save_every_steps is not None
-                    and global_step % int(save_every_steps) == 0
+                periodic_save = save_every_steps is not None and (
+                    global_step - last_checkpoint_step >= int(save_every_steps)
                 )
                 if optimizer_boundary and (periodic_save or self._checkpoint_requested):
                     reason = "preemption" if self._checkpoint_requested else "step"
@@ -300,8 +323,33 @@ class Trainer:
                         )
                         return
 
-                if self.train_cfg.get("steps", None) is not None and i > self.train_cfg.steps:
+                if (
+                    self.train_cfg.get("steps", None) is not None
+                    and batch_index + 1 >= int(self.train_cfg.steps)
+                ):
                     break
+
+            incomplete_accumulation = (
+                last_batch_index is not None
+                and (last_batch_index + 1) % grad_accum_steps != 0
+            )
+            if incomplete_accumulation:
+                correction = incomplete_gradient_scale(
+                    last_batch_index + 1, grad_accum_steps
+                )
+                for component in model_components:
+                    for parameter in component.parameters():
+                        if parameter.grad is not None:
+                            parameter.grad.mul_(correction)
+                optimizer.step()
+                optimizer.zero_grad(set_to_none=True)
+                if lr_scheduler is not None:
+                    lr_scheduler.step()
+                if self._checkpoint_requested:
+                    save_full_checkpoint(epoch, last_batch_index + 1, "preemption")
+                    self._checkpoint_requested = False
+                    if self._terminate_after_checkpoint:
+                        return
 
             for loss_name, loss_values in epoch_losses_dict.items():
                 epoch_losses_dict[loss_name] = torch.stack(loss_values).mean().item()
@@ -364,6 +412,10 @@ class Trainer:
 
         for component in model_components:
             component.eval()
+        if hasattr(self.val_loader.sampler, "set_epoch"):
+            self.val_loader.sampler.set_epoch(epoch)
+        if hasattr(self.val_loader.dataset, "set_epoch"):
+            self.val_loader.dataset.set_epoch(epoch)
 
         val_losses_dict = defaultdict(list)
         for i, batch in enumerate(self.val_loader):
@@ -376,7 +428,10 @@ class Trainer:
                 for loss_name, loss_value in loss_dict.items():
                     val_losses_dict[loss_name].append(loss_value.detach())
                 
-                if self.train_cfg.get("val_steps", None) is not None and i % self.train_cfg.val_steps == 0:
+                if (
+                    self.train_cfg.get("val_steps", None) is not None
+                    and i + 1 >= int(self.train_cfg.val_steps)
+                ):
                     break
             del batch, pred
 

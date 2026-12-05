@@ -3,6 +3,7 @@ import pytest
 from physics_jepa.losses import (
     LegacySIGRegLoss,
     PredictionOnlyLoss,
+    SIGRegLoss,
     VICRegLoss,
     build_jepa_loss,
 )
@@ -15,6 +16,7 @@ from physics_jepa.losses import (
         ("vicreg", VICRegLoss),
         ("legacy_sigreg", LegacySIGRegLoss),
         ("gaussian_matching", LegacySIGRegLoss),
+        ("sigreg", SIGRegLoss),
     ],
 )
 def test_factory_builds_explicit_baselines(name, expected_type):

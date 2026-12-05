@@ -120,6 +120,24 @@ def test_sigreg_projection_state_advances_and_survives_state_dict_roundtrip():
     assert not torch.equal(first["sigreg_loss"], original_next["sigreg_loss"])
 
 
+def test_equal_seeds_reproduce_complete_projection_sequence():
+    prediction = torch.randn(
+        3, 4, 1, 2, 2, generator=torch.Generator().manual_seed(81)
+    )
+    target = torch.randn(
+        3, 4, 1, 2, 2, generator=torch.Generator().manual_seed(82)
+    )
+    first = SIGRegLoss(num_slices=8, t_points=7, base_seed=91)
+    second = SIGRegLoss(num_slices=8, t_points=7, base_seed=91)
+
+    first_sequence = [first(prediction, target)["sigreg_loss"] for _ in range(3)]
+    second_sequence = [second(prediction, target)["sigreg_loss"] for _ in range(3)]
+
+    for left, right in zip(first_sequence, second_sequence):
+        torch.testing.assert_close(left, right, rtol=0, atol=0)
+    assert not torch.equal(first_sequence[0], first_sequence[1])
+
+
 def test_sigreg_eval_does_not_advance_projection_sequence():
     loss_fn = SIGRegLoss(num_slices=4, t_points=5, base_seed=11)
     prediction = torch.randn(2, 4, 1, 2, 2)

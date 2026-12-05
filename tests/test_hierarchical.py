@@ -92,6 +92,22 @@ def test_local_term_uses_bounded_sites_as_samples(monkeypatch):
     assert observed == [(torch.Size([17, 6]), torch.Size([17, 6]))]
 
 
+def test_local_subsampling_is_bounded_and_seed_reproducible():
+    first = HierarchicalSIGRegLoss(
+        local_coeff=1, num_local_samples=11, num_slices=4, base_seed=73
+    )
+    second = HierarchicalSIGRegLoss(
+        local_coeff=1, num_local_samples=11, num_slices=4, base_seed=73
+    )
+
+    left = first._sample_indices(100, 11, torch.device("cpu"), 40_000)
+    right = second._sample_indices(100, 11, torch.device("cpu"), 40_000)
+
+    assert left.shape == (11,)
+    assert left.unique().numel() == 11
+    torch.testing.assert_close(left, right, rtol=0, atol=0)
+
+
 def test_dynamic_samples_are_context_to_target_window_transitions():
     prediction, target, context = make_latents()
     loss_fn = HierarchicalSIGRegLoss(num_dynamic_samples=10_000)
@@ -184,3 +200,42 @@ def test_hierarchical_eval_does_not_advance_sampling_state():
     loss_fn(prediction, target, context=context)
     assert loss_fn.sampling_step.item() == 1
     assert loss_fn.local_sigreg.projection_step.item() == 1
+
+
+def test_zero_coefficients_remove_all_gradient_contributions():
+    prediction, target, context = make_latents(requires_grad=True)
+    loss_fn = HierarchicalSIGRegLoss(
+        sim_coeff=0,
+        global_coeff=0,
+        local_coeff=0,
+        dynamic_coeff=0,
+    )
+
+    loss_fn(prediction, target, context=context)["loss"].backward()
+
+    torch.testing.assert_close(prediction.grad, torch.zeros_like(prediction))
+    torch.testing.assert_close(target.grad, torch.zeros_like(target))
+    assert context.grad is None
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA is unavailable")
+def test_hierarchical_loss_runs_on_cuda_with_finite_gradients():
+    prediction, target, context = [
+        value.cuda().requires_grad_() for value in make_latents()
+    ]
+    loss_fn = HierarchicalSIGRegLoss(
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        num_slices=8,
+        num_local_samples=16,
+        num_dynamic_samples=16,
+        slice_chunk_size=4,
+    ).cuda()
+
+    loss = loss_fn(prediction, target, context=context)["loss"]
+    loss.backward()
+
+    assert torch.isfinite(loss)
+    for value in (prediction, target, context):
+        assert value.grad is not None and torch.isfinite(value.grad).all()

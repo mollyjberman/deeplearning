@@ -27,6 +27,10 @@ source /scratch/mjb9467/env.sh
 
 export PIP_CACHE_DIR="$RUNTIME_DIR/pip-cache"
 export PYTHONUNBUFFERED=1
+# Batch training must not depend on an interactive third-party login. Callers
+# can opt into online tracking with `WANDB_MODE=online sbatch ...` after
+# configuring a key; checkpoints and Slurm logs remain the source of truth.
+export WANDB_MODE=${WANDB_MODE:-disabled}
 # Some Burst compute-node srun environments omit USER even though the batch
 # shell has an account identity. OmegaConf resolves scratch paths from USER.
 export USER=${USER:-$(id -un)}
@@ -57,6 +61,7 @@ if [[ -z "$PYTHON_BIN" || ! -x "$PYTHON_BIN" ]]; then
 fi
 echo "Python executable: $PYTHON_BIN"
 echo "Runtime user: $USER"
+echo "W&B mode: $WANDB_MODE"
 
 TRAIN_PID=""
 REQUEUE_REQUESTED=0

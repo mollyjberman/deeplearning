@@ -32,6 +32,7 @@ from .utils.train_utils import (
     should_step_optimizer,
 )
 from .utils.model_summary import summarize_convs
+from .utils.device import empty_device_cache, resolve_device
 from .attentive_pooler import AttentiveClassifier
 from .checkpointing import (
     atomic_save_checkpoint,
@@ -62,16 +63,23 @@ class Trainer:
             ddp_setup()
             self.rank = dist.get_rank()
             self.world_size = dist.get_world_size()
+            local_rank = int(os.environ["LOCAL_RANK"])
+            self.device = torch.device("cuda", local_rank)
         else:
             self.rank = 0
             self.world_size = 1
-            torch.cuda.set_device(0)
+            self.device = resolve_device(self.cfg.get("device", "auto"))
+            if self.device.type == "cuda":
+                torch.cuda.set_device(self.device)
 
         seed = int(self.train_cfg.get("seed", 42)) + self.rank
         random.seed(seed)
         np.random.seed(seed)
         torch.manual_seed(seed)
-        torch.cuda.manual_seed_all(seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(seed)
+
+        distprint(f"compute device: {self.device}", local_rank=self.rank)
 
         distprint(OmegaConf.to_yaml(self.cfg, resolve=True), local_rank=self.rank)
 
@@ -203,7 +211,7 @@ class Trainer:
                 loss_module=loss_fn,
                 optimizer=optimizer,
                 scheduler=lr_scheduler,
-                map_location=f"cuda:{self.rank}",
+                map_location=self.device,
             )
             start_epoch = checkpoint["epoch"]
             start_batch = checkpoint["batch_in_epoch"]
@@ -272,7 +280,7 @@ class Trainer:
                 last_batch_index = batch_index
                 i = global_step
 
-                pred, loss_dict = self.step(batch, model_components, loss_fn, self.rank, log=(i == 0 and epoch % 10 == 0))
+                pred, loss_dict = self.step(batch, model_components, loss_fn, self.device, log=(i == 0 and epoch % 10 == 0))
                 if i == 0:
                     distprint(f"train batch {i} pred: {pred[:5]}", local_rank=self.rank)
                     if 'label' in batch:
@@ -432,7 +440,7 @@ class Trainer:
         val_losses_dict = defaultdict(list)
         for i, batch in enumerate(self.val_loader):
             with torch.no_grad():
-                pred, loss_dict = self.step(batch, model_components, loss_fn, self.rank)
+                pred, loss_dict = self.step(batch, model_components, loss_fn, self.device)
                 if i == 0:
                     distprint(f"val batch {i} pred: {pred[:5]}", local_rank=self.rank)
                     if 'label' in batch:
@@ -447,7 +455,7 @@ class Trainer:
                     break
             del batch, pred
 
-        torch.cuda.empty_cache()
+        empty_device_cache(self.device)
         gc.collect()
 
         val_losses_dict = gather_losses_and_report(val_losses_dict, {'val/epoch': epoch}, self.rank, self.world_size, split='val', dry_run=self.cfg.dry_run)
@@ -548,12 +556,12 @@ class Trainer:
         
         model_components = prepare_model_components(
             model_components,
-            device=self.rank,
+            device=self.device,
             world_size=self.world_size,
         )
 
         if isinstance(loss_fn, torch.nn.Module):
-            loss_fn = loss_fn.to(self.rank)
+            loss_fn = loss_fn.to(self.device)
 
         return model_components, loss_fn
 

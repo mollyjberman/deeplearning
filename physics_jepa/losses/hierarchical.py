@@ -120,13 +120,15 @@ class HierarchicalSIGRegLoss(nn.Module):
         n_selected = min(int(n_rows), int(max_samples))
         if n_selected == n_rows:
             return torch.arange(n_rows, device=device)
-        generator = torch.Generator(device=device)
+        # CPU sampling is portable to MPS and preserves one cross-device
+        # deterministic index stream.
+        generator = torch.Generator(device="cpu")
         generator.manual_seed(
             self.base_seed
             + int(self.sampling_step.item())
             + int(seed_offset)
         )
-        return torch.randperm(n_rows, device=device, generator=generator)[:n_selected]
+        return torch.randperm(n_rows, generator=generator)[:n_selected].to(device)
 
     def _local_distribution(self, prediction, target):
         prediction_sites = self._flatten_sites(prediction)

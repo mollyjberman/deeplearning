@@ -4,7 +4,23 @@ import torch.nn.functional as F
 import math
 import numpy as np
 
-from timm.models.layers import DropPath
+try:
+    from timm.layers import DropPath
+except ImportError:
+    class DropPath(nn.Module):
+        """Per-sample stochastic depth fallback when timm is unavailable."""
+
+        def __init__(self, drop_prob=0.0):
+            super().__init__()
+            self.drop_prob = float(drop_prob)
+
+        def forward(self, x):
+            if self.drop_prob == 0.0 or not self.training:
+                return x
+            keep_prob = 1.0 - self.drop_prob
+            shape = (x.shape[0],) + (1,) * (x.ndim - 1)
+            mask = x.new_empty(shape).bernoulli_(keep_prob)
+            return x * mask / keep_prob
 
 class PatchEmbed3D(nn.Module):
     """

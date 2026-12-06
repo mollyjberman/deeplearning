@@ -3,6 +3,9 @@ defaults:
   - model: conv_small
   - ft: linear
 
+# auto selects CUDA on NYU, Apple MPS on supported Macs, then CPU.
+device: auto
+
 dataset:
   num_frames: 4
 

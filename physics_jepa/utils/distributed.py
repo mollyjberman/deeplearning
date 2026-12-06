@@ -15,5 +15,5 @@ def prepare_model_components(
     if world_size <= 1:
         return moved
 
-    device_ids = [device] if isinstance(device, int) else None
+    device_ids = [device.index] if getattr(device, "type", None) == "cuda" else None
     return [ddp_cls(component, device_ids=device_ids) for component in moved]

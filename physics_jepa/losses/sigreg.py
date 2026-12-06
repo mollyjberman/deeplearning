@@ -67,15 +67,16 @@ class SIGRegLoss(nn.Module):
     def sample_directions(self, n_features, device):
         """Sample unit directions deterministically from advancing step state."""
 
-        generator = torch.Generator(device=device)
+        # Generate on CPU so the deterministic projection stream is identical
+        # on CUDA, Apple MPS, and CPU (MPS has no device Generator support).
+        generator = torch.Generator(device="cpu")
         generator.manual_seed(self.base_seed + int(self.projection_step.item()))
         directions = torch.randn(
             n_features,
             self.num_slices,
-            device=device,
             dtype=torch.float32,
             generator=generator,
-        )
+        ).to(device)
         directions = F.normalize(directions, p=2, dim=0)
         return directions
 

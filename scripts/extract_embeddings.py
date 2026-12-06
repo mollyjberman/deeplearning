@@ -199,7 +199,7 @@ def parse_args():
     parser.add_argument("--output", required=True)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--num-workers", type=int, default=4)
-    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--device", default="auto")
     return parser.parse_args()
 
 
@@ -207,9 +207,9 @@ def main():
     args = parse_args()
     if args.batch_size <= 0 or args.num_workers < 0:
         raise ValueError("batch size must be positive and worker count nonnegative")
-    device = torch.device(args.device)
-    if device.type == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was requested but is unavailable")
+    from physics_jepa.utils.device import resolve_device
+
+    device = resolve_device(args.device)
     from physics_jepa.utils.hydra import compose
 
     cfg = compose(args.config)

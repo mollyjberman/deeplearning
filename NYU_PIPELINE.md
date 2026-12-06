@@ -3,6 +3,22 @@
 Edit and review the project locally. GitHub carries source changes to NYU
 Burst; the large dataset and generated artifacts stay on NYU.
 
+## Local preflight before NYU
+
+The trainer's `device: auto` policy selects CUDA, then Apple MPS, then CPU.
+Before submitting a Slurm job, run the dataset-free end-to-end check locally:
+
+```bash
+python scripts/local_preflight.py --device auto --steps 2
+```
+
+This exercises the real convolutional encoder and predictor, hierarchical
+anti-collapse loss, backward pass, optimizer and scheduler, atomic checkpoint
+save/restore, and scorer-compatible embedding export. It intentionally uses
+synthetic tensors, so it validates the software path but not The Well data
+loading, A100 behavior, throughput, or scientific results. Keep full smoke and
+production experiments on NYU Burst.
+
 ## Locations
 
 - Local source: `/Users/molly/practice/deeplearning/project`

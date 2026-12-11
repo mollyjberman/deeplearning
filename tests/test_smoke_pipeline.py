@@ -79,6 +79,19 @@ def test_research_matrix_contains_five_controlled_variants():
     assert "subset_config_path" not in script
 
 
+def test_research_evaluation_is_dependency_driven_and_validation_only():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_research_evaluations.sh").read_text()
+    extract = (root / "jobs/extract_embeddings.slurm").read_text()
+    score = (root / "jobs/score_research.slurm").read_text()
+    assert '--dependency="afterok:$train_job_id"' in submit
+    assert '--dependency="afterok:$dependency"' in submit
+    assert "PREFIX=${4:-short}" in extract
+    assert "research-*-s42.npz" in score
+    assert "python score.py" in score
+    assert "--test" not in score
+
+
 def test_slurm_job_launches_resolved_conda_python():
     root = Path(__file__).resolve().parents[1]
     script = (root / "jobs/train.slurm").read_text()

@@ -49,3 +49,8 @@ independent context/target noise.
 Selection remains validation-only. These exploratory results must not be mixed
 with the required baseline table without clearly identifying their different
 noise settings and pilot status.
+
+Each run has a dependency-driven deterministic extraction job. A CPU-only job
+then evaluates all five artifacts with the protected official scorer in
+validation mode. Test scoring remains reserved for the single frozen final
+artifact.

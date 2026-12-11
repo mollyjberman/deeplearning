@@ -12,18 +12,19 @@
 
 set -euo pipefail
 
-if [[ "$#" -ne 3 ]]; then
-  echo "Usage: sbatch jobs/extract_embeddings.slurm METHOD TRAIN_JOB_ID TRAIN_JOB_NAME" >&2
+if [[ "$#" -lt 3 || "$#" -gt 4 ]]; then
+  echo "Usage: sbatch jobs/extract_embeddings.slurm METHOD TRAIN_JOB_ID TRAIN_JOB_NAME [PREFIX]" >&2
   exit 2
 fi
 
 METHOD=$1
 TRAIN_JOB_ID=$2
 TRAIN_JOB_NAME=$3
+PREFIX=${4:-short}
 PROJECT_DIR=/scratch/mjb9467/project
 RUNTIME_DIR=/scratch/mjb9467/fall26
 RUN_DIR="$RUNTIME_DIR/checkpoints/${TRAIN_JOB_NAME}-${TRAIN_JOB_ID}"
-OUTPUT="$RUNTIME_DIR/artifacts/short-${METHOD}-s42.npz"
+OUTPUT="$RUNTIME_DIR/artifacts/${PREFIX}-${METHOD}-s42.npz"
 
 source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
 conda activate project

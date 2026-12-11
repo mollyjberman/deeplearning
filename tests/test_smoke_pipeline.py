@@ -62,6 +62,7 @@ def test_short_evaluation_is_validation_only_and_dependency_driven():
     assert '--dependency="afterok:$dependency"' in submit
     assert "latest_valid_checkpoint" in extract
     assert "--device cuda" in extract
+    assert 'export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"' in extract
     assert "python score.py" in score
     assert "--test" not in score
 

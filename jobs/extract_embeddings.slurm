@@ -30,6 +30,7 @@ source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
 conda activate project
 source /scratch/mjb9467/env.sh
 cd "$PROJECT_DIR"
+export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
 CHECKPOINT=$(RUN_DIR="$RUN_DIR" python -c '
 import os

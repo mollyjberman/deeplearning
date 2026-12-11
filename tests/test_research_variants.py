@@ -89,6 +89,21 @@ def test_innovation_target_is_stop_gradient():
     assert prediction.grad is not None and context.grad is not None
 
 
+def test_innovation_accepts_encoder_output_without_singleton_time_axis():
+    prediction, target, context = latents(requires_grad=True)
+    difference = torch.randn(4, 8, 3, 3, requires_grad=True)
+    loss_fn = DifferenceInnovationLoss(num_slices=8)
+    losses = loss_fn(
+        prediction,
+        target,
+        context=context,
+        difference_embedding=difference,
+    )
+    assert torch.isfinite(losses["innovation_loss"])
+    losses["loss"].backward()
+    assert difference.grad is None
+
+
 def test_research_projection_state_is_checkpointable_and_eval_observational():
     prediction, target, context = latents()
     loss_fn = SlowFastSVRegLoss(num_slices=8)

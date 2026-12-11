@@ -261,9 +261,21 @@ class DifferenceInnovationLoss(nn.Module):
         if context is None or difference_embedding is None:
             raise ValueError("innovation loss requires context and difference embeddings")
         prediction_loss = F.mse_loss(prediction, target)
+        innovation = prediction - context
+        difference_target = difference_embedding.detach()
+        if (
+            difference_target.ndim + 1 == innovation.ndim
+            and innovation.shape[2] == 1
+        ):
+            difference_target = difference_target.unsqueeze(2)
+        if difference_target.shape != innovation.shape:
+            raise ValueError(
+                "difference embedding shape does not match latent innovation: "
+                f"{difference_target.shape} != {innovation.shape}"
+            )
         innovation_loss = F.mse_loss(
-            prediction - context,
-            difference_embedding.detach(),
+            innovation,
+            difference_target,
         )
         svreg_loss = self.svreg.two_branch_loss(
             flatten_sites(prediction), flatten_sites(target)

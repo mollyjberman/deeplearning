@@ -12,17 +12,17 @@
 | Validation batches during training | 20 |
 | Embedding rule | Global mean over all latent site axes |
 | Selection split | Validation only |
-| Training commit | `5a345e1` |
+| Training commit | Record from each completed job log/checkpoint |
 
 ## Job ledger
 
 | Method | Training job | Extraction job | State | Runtime | Restarts |
 |---|---:|---:|---|---:|---:|
-| Prediction-only | 73462 | TBD | TBD | TBD | TBD |
-| VICReg | 73463 | TBD | TBD | TBD | TBD |
-| Legacy SIGReg | 73464 | TBD | TBD | TBD | TBD |
-| Corrected SIGReg | 73465 | TBD | TBD | TBD | TBD |
-| Hierarchical SIGReg | 73466 | TBD | TBD | TBD | TBD |
+| Prediction-only | 73536 | 73538 | TBD | TBD | TBD |
+| VICReg | 73463 | 73472 | TBD | TBD | TBD |
+| Legacy SIGReg | 73464 | 73473 | TBD | TBD | TBD |
+| Corrected SIGReg | 73537 | 73539 | TBD | TBD | TBD |
+| Hierarchical SIGReg | 73466 | 73475 | Completed | 00:03:22 | 12 |
 
 ## Official validation results
 
@@ -49,6 +49,8 @@ scorer receipt.
 
 ## Selection rule
 
-TBD before viewing test results. State the primary validation metric, tie-breaker,
-and minimum artifact-validity requirements. Once written, do not change it in
-response to test performance.
+Among artifacts accepted by the unchanged official scorer and containing finite
+embeddings for every required ID, select the method with the lowest official
+validation linear mean MSE. Break an exact tie using validation kNN mean MSE,
+then the stronger label-free collapse diagnostic. Freeze this rule before viewing
+test results, and do not change it in response to test performance.

@@ -5,7 +5,9 @@ PROJECT_DIR=${NYU_PROJECT_DIR:-/scratch/mjb9467/project}
 RUNTIME_DIR=${FALL26_RUNTIME_DIR:-/scratch/mjb9467/fall26}
 cd "$PROJECT_DIR"
 
-job_id=$(sbatch --parsable --job-name=requeue-smoke jobs/train.slurm \
+job_id=$(sbatch --parsable --job-name=requeue-smoke \
+  --export=ALL,REQUEUE_SMOKE_SELF_TRIGGER=1 \
+  jobs/train.slurm \
   model.loss=none \
   train.run_name=requeue-smoke \
   train.seed=42 \
@@ -21,4 +23,5 @@ job_id=$(sbatch --parsable --job-name=requeue-smoke jobs/train.slurm \
 job_id=${job_id%%;*}
 printf '%s\n' "$job_id" > "$RUNTIME_DIR/requeue-smoke-job-id.txt"
 echo "Submitted requeue smoke job $job_id"
-echo "Once it is RUNNING, execute: scripts/trigger_requeue_smoke.sh $job_id"
+echo "The job will self-trigger once after its first full checkpoint."
+echo "No login-node watcher or manual signal is required."

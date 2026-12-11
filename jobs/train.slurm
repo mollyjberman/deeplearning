@@ -65,6 +65,7 @@ echo "W&B mode: $WANDB_MODE"
 
 TRAIN_PID=""
 REQUEUE_REQUESTED=0
+SELF_TRIGGER_PID=""
 
 handle_preemption() {
   if [[ "$REQUEUE_REQUESTED" -eq 1 ]]; then
@@ -92,5 +93,34 @@ srun --unbuffered --gres=gpu:1 --export=ALL,USER="$USER" \
   "train.resume_from=$RESUME_FROM" \
   "$@" &
 TRAIN_PID=$!
+
+# The requeue smoke test can exercise the real checkpoint/restart path without
+# relying on a login-node watcher. On the first execution only, wait until the
+# trainer has produced a full checkpoint and then signal this batch step. The
+# marker lives in the persistent run directory, so the requeued execution will
+# resume normally instead of triggering itself a second time.
+if [[ "${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1" ]]; then
+  mkdir -p "$RUN_DIR"
+  SELF_TRIGGER_MARKER="$RUN_DIR/.self-requeue-triggered"
+  if [[ ! -e "$SELF_TRIGGER_MARKER" ]]; then
+    (
+      while kill -0 "$TRAIN_PID" 2>/dev/null; do
+        checkpoint=$(find "$RUN_DIR" -maxdepth 1 -type f \
+          -name 'checkpoint-*.pt' -print -quit 2>/dev/null || true)
+        if [[ -n "$checkpoint" ]]; then
+          : > "$SELF_TRIGGER_MARKER"
+          echo "Self-triggering requeue after checkpoint: $checkpoint"
+          scontrol signal USR1 "${SLURM_JOB_ID}.batch"
+          exit 0
+        fi
+        sleep 5
+      done
+    ) &
+    SELF_TRIGGER_PID=$!
+  else
+    echo "Self-trigger marker found; this is the resumed execution"
+  fi
+fi
+
 wait "$TRAIN_PID"
 echo "End: $(date --iso-8601=seconds)"

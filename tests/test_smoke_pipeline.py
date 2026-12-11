@@ -60,6 +60,17 @@ def test_requeue_smoke_targets_the_batch_step():
     assert '"$STATE" != "RUNNING"' in trigger
 
 
+def test_requeue_smoke_self_triggers_once_after_a_checkpoint():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_requeue_smoke.sh").read_text()
+    job = (root / "jobs/train.slurm").read_text()
+    assert "--export=ALL,REQUEUE_SMOKE_SELF_TRIGGER=1" in submit
+    assert '"${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1"' in job
+    assert ".self-requeue-triggered" in job
+    assert "-name 'checkpoint-*.pt'" in job
+    assert 'scontrol signal USR1 "${SLURM_JOB_ID}.batch"' in job
+
+
 def test_smoke_verifier_accepts_complete_finite_checkpoints(tmp_path):
     runtime = tmp_path / "fall26"
     manifest = runtime / "smoke-jobs.tsv"

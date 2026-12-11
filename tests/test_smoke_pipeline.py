@@ -41,6 +41,18 @@ def test_smoke_submission_covers_all_required_objectives():
     assert "train.target_global_batch_size=8" in script
 
 
+def test_short_matrix_is_matched_and_not_a_smoke_subset():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "scripts/submit_short_matrix.sh").read_text()
+    for method, loss in METHODS.items():
+        assert f"submit {method} {loss}" in script
+    assert "+train.steps=160" in script
+    assert "+train.val_steps=20" in script
+    assert "dataset.resolution=224" in script
+    assert "subset_config_path" not in script
+    assert "train.seed=42" in script
+
+
 def test_slurm_job_launches_resolved_conda_python():
     root = Path(__file__).resolve().parents[1]
     script = (root / "jobs/train.slurm").read_text()

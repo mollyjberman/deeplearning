@@ -53,6 +53,19 @@ def test_short_matrix_is_matched_and_not_a_smoke_subset():
     assert "train.seed=42" in script
 
 
+def test_short_evaluation_is_validation_only_and_dependency_driven():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_short_evaluations.sh").read_text()
+    extract = (root / "jobs/extract_embeddings.slurm").read_text()
+    score = (root / "jobs/score_short.slurm").read_text()
+    assert '--dependency="afterok:$train_job_id"' in submit
+    assert '--dependency="afterok:$dependency"' in submit
+    assert "latest_valid_checkpoint" in extract
+    assert "--device cuda" in extract
+    assert "python score.py" in score
+    assert "--test" not in score
+
+
 def test_slurm_job_launches_resolved_conda_python():
     root = Path(__file__).resolve().parents[1]
     script = (root / "jobs/train.slurm").read_text()

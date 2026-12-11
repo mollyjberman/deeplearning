@@ -1,0 +1,6 @@
+method,train_job_id,extract_job_id,seed,train_updates,resolution,train_state,runtime,restarts,checkpoint,linear_alpha_mse,linear_zeta_mse,linear_mean_mse,linear_penalty,knn_alpha_mse,knn_zeta_mse,knn_mean_mse,knn_k,artifact_sha256,git_commit
+prediction-only,,,42,160,224,,,,,,,,,,,,,,5a345e1
+vicreg,,,42,160,224,,,,,,,,,,,,,,5a345e1
+legacy-sigreg,,,42,160,224,,,,,,,,,,,,,,5a345e1
+corrected-sigreg,,,42,160,224,,,,,,,,,,,,,,5a345e1
+hierarchical,,,42,160,224,,,,,,,,,,,,,,5a345e1

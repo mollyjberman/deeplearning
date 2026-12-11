@@ -76,7 +76,7 @@ handle_preemption() {
   REQUEUE_REQUESTED=1
   echo "Preemption signal received at $(date --iso-8601=seconds)"
   if [[ -n "$TRAIN_PID" ]]; then
-    scontrol signal USR1 "${SLURM_JOB_ID}.0" 2>/dev/null \
+    scancel --signal=USR1 "${SLURM_JOB_ID}.0" 2>/dev/null \
       || kill -USR1 "$TRAIN_PID" 2>/dev/null \
       || true
     wait "$TRAIN_PID" || true
@@ -112,7 +112,7 @@ if [[ "${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1" ]]; then
           -name 'checkpoint-*.pt' -print -quit 2>/dev/null || true)
         if [[ -n "$checkpoint" ]]; then
           echo "Self-triggering requeue after checkpoint: $checkpoint"
-          scontrol signal USR1 "${SLURM_JOB_ID}.0"
+          scancel --signal=USR1 "${SLURM_JOB_ID}.0"
           : > "$SELF_TRIGGER_MARKER"
           exit 0
         fi

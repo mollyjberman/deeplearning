@@ -56,7 +56,7 @@ def test_requeue_smoke_targets_the_batch_step():
     submit = (root / "scripts/submit_requeue_smoke.sh").read_text()
     trigger = (root / "scripts/trigger_requeue_smoke.sh").read_text()
     assert "--job-name=requeue-smoke" in submit
-    assert "scontrol signal USR1 \"${JOB_ID}.batch\"" in trigger
+    assert 'scancel --signal=USR1 --batch "$JOB_ID"' in trigger
     assert '"$STATE" != "RUNNING"' in trigger
 
 
@@ -68,7 +68,7 @@ def test_requeue_smoke_self_triggers_once_after_a_checkpoint():
     assert '"${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1"' in job
     assert ".self-requeue-triggered" in job
     assert "-name 'checkpoint-*.pt'" in job
-    assert 'scontrol signal USR1 "${SLURM_JOB_ID}.0"' in job
+    assert 'scancel --signal=USR1 "${SLURM_JOB_ID}.0"' in job
     assert 'if [[ "$SELF_TRIGGER_ARMED" -eq 1' in job
     assert 'scontrol requeue "$SLURM_JOB_ID"' in job
 

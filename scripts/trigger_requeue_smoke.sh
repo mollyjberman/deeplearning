@@ -14,5 +14,5 @@ if [[ "$STATE" != "RUNNING" ]]; then
 fi
 
 echo "Sending USR1 to batch step for job $JOB_ID"
-scontrol signal USR1 "${JOB_ID}.batch"
+scancel --signal=USR1 --batch "$JOB_ID"
 echo "Monitor requeue/resume with: scripts/training_status.sh"

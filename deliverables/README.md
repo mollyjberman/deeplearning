@@ -1,0 +1,14 @@
+# Final project deliverables
+
+All human-facing deliverables are maintained as Markdown until final export.
+
+- [FINAL_REPORT.md](FINAL_REPORT.md): report draft and verified-results table.
+- [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md): timed presentation outline and script.
+- [METRICS.md](METRICS.md): official validation metrics and experiment ledger.
+- [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
+- [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): final freeze and submission checks.
+
+Machine-readable manifests, artifacts, checkpoints, and scorer receipts remain
+in their native TSV, NPZ, TXT, and PT formats. Those files are evidence used by
+the Markdown deliverables; converting binary or tabular runtime artifacts into
+Markdown would make them unusable by the official tools.

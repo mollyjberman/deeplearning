@@ -1,5 +1,16 @@
 # Final submission checklist
 
+## Brightspace deadline — December 12, 11:59 PM
+
+- [ ] Four-minute individual video is exported and plays correctly.
+- [ ] Final selected artifact is named exactly `audit.npz`.
+- [ ] `python score.py --test audit.npz` accepted the artifact.
+- [ ] The printed receipt line is saved verbatim.
+- [ ] Video, `audit.npz`, and receipt are uploaded to the correct assignment.
+- [ ] Report and later deliverables are not uploaded to this assignment.
+
+## Final report deadline — December 21, 11:59 PM
+
 ## Experiments
 
 - [ ] All five matched training jobs completed successfully.
@@ -32,5 +43,5 @@
 - [ ] Every `TBD` in `FINAL_REPORT.md` is resolved.
 - [ ] Metrics agree across report, video, receipts, and `METRICS.md`.
 - [ ] Report meets the required ICML style and page limit after export.
-- [ ] Video stays within the assigned duration.
+- [ ] Video stays within the four-minute duration.
 - [ ] Final limitations and negative results are stated honestly.

@@ -1,0 +1,35 @@
+# Brightspace submission — team audit
+
+## Due December 12 at 11:59 PM
+
+Submit only:
+
+1. A four-minute presentation video.
+2. `audit.npz` containing the frozen JEPA encoder embeddings in the exact
+   format accepted by the protected `score.py`.
+3. The receipt line printed by `python score.py --test audit.npz`.
+
+The report and other final deliverables are due December 21 and must not be
+included in this earlier assignment.
+
+## Method-freeze rule
+
+Before test scoring, record in [METRICS.md](METRICS.md):
+
+- the selected method and checkpoint;
+- the primary validation metric;
+- the tie-break rule;
+- artifact validity checks;
+- confirmation that no test result influenced the selection.
+
+After this is recorded, run the guarded finalization script once. Do not score
+several methods on test and choose the best test result.
+
+## Expected cluster outputs
+
+- Final artifact: `/scratch/mjb9467/fall26/submission/audit.npz`
+- Test output: `/scratch/mjb9467/fall26/submission/audit-test-output.txt`
+- Hash record: `/scratch/mjb9467/fall26/submission/audit-sha256.txt`
+
+Download `audit.npz` and retain the complete test output. Copy the line beginning
+with `receipt audit.npz` exactly as printed.

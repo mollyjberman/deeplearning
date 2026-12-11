@@ -8,6 +8,7 @@ All human-facing deliverables are maintained as Markdown until final export.
 - [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
 - [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): final freeze and submission checks.
 - [RESEARCH_VARIANTS.md](RESEARCH_VARIANTS.md): three exploratory objectives and controls.
+- [BRIGHTSPACE_SUBMISSION.md](BRIGHTSPACE_SUBMISSION.md): December 12 package for team audit.
 
 Machine-readable manifests, artifacts, checkpoints, and scorer receipts remain
 in their native TSV, NPZ, TXT, and PT formats. Those files are evidence used by

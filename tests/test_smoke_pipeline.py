@@ -105,6 +105,23 @@ def test_geometry_ablation_matrix_is_matched_and_excludes_existing_reference():
     assert "submit hierarchical hierarchical_sigreg 1 1 1" not in script
 
 
+def test_geometry_ablation_evaluation_is_complete_and_validation_only():
+    root = Path(__file__).resolve().parents[1]
+    submit = (
+        root / "scripts/submit_geometry_ablation_evaluations.sh"
+    ).read_text()
+    score = (root / "jobs/score_geometry_ablation.slurm").read_text()
+    diagnose = (root / "jobs/diagnose_geometry_ablation.slurm").read_text()
+    assert '--dependency="afterok:$train_job_id"' in submit
+    assert submit.count('--dependency="afterok:$dependency"') == 2
+    assert "Expected six geometry ablation rows" in submit
+    assert "Expected six geometry ablation artifacts" in score
+    assert "python score.py" in score
+    assert "--test" not in score
+    assert "scripts/compute_diagnostics.py" in diagnose
+    assert "--split val" in diagnose
+
+
 def test_research_evaluation_is_dependency_driven_and_validation_only():
     root = Path(__file__).resolve().parents[1]
     submit = (root / "scripts/submit_research_evaluations.sh").read_text()

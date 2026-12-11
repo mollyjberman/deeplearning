@@ -79,6 +79,14 @@ VICReg gives substantially lower kNN mean MSE (0.3314 versus 0.5063). All
 values are single-seed, short-budget validation results and are not evidence
 of convergence or seed-level statistical significance.
 
+Among five exploratory variants, slow-fast 0.1 nearly matches hierarchical
+linear MSE (0.2348 versus 0.2283) but retains a centered participation ratio of
+only 1.040. Innovation-noisy gives a weaker linear MSE of 0.2556 but the
+healthiest centered geometry among research variants, with participation ratio
+2.143. Flow-aligned performs worst on both probes. These results motivate a
+hybrid that combines global VICReg with local SIGReg and a transition variance
+floor.
+
 ## 5. Collapse diagnostics
 
 Globally pooled validation embeddings reveal different failure modes.

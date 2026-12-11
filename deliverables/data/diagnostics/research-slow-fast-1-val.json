@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source": "verified cluster output",
+  "summary": {
+    "effective_rank_rankme": 2.7908700571585685,
+    "participation_ratio": 1.0266213399200237,
+    "coordinate_std_mean": 0.11244886710733007,
+    "covariance_offdiag_ratio": 0.9943862195509093
+  },
+  "records": [
+    {
+      "method": "slow-fast-1",
+      "seed": 42,
+      "split": "val",
+      "checkpoint": "recorded in research manifest",
+      "step": 160
+    }
+  ]
+}
+

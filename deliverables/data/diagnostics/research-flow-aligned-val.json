@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source": "verified cluster output",
+  "summary": {
+    "effective_rank_rankme": 1.949,
+    "participation_ratio": 1.688,
+    "coordinate_std_mean": 0.00859,
+    "covariance_offdiag_ratio": 0.985
+  },
+  "records": [
+    {
+      "method": "flow-aligned",
+      "seed": 42,
+      "split": "val",
+      "checkpoint": "recorded in research manifest",
+      "step": 160
+    }
+  ]
+}
+

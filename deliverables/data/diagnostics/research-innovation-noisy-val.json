@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source": "verified cluster output",
+  "summary": {
+    "effective_rank_rankme": 8.419,
+    "participation_ratio": 2.143,
+    "coordinate_std_mean": 0.04195,
+    "covariance_offdiag_ratio": 0.975
+  },
+  "records": [
+    {
+      "method": "innovation-noisy",
+      "seed": 42,
+      "split": "val",
+      "checkpoint": "recorded in research manifest",
+      "step": 160
+    }
+  ]
+}
+

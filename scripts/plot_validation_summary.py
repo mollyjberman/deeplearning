@@ -181,7 +181,7 @@ def write_table(scores, diagnostics, output):
         "covariance_offdiag_ratio",
     ]
     with output.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for method in sorted(scores, key=lambda name: scores[name]["linear_mean"]):
             row = {key: scores[method].get(key, "") for key in fields}

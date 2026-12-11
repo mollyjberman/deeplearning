@@ -50,6 +50,20 @@ scorer receipt.
 These diagnostics use globally pooled validation embeddings. They do not by
 themselves establish whether unpooled local or transition features collapse.
 
+## Exploratory research variants
+
+| Method | Linear alpha | Linear zeta | Linear mean | kNN mean | RankMe | Participation ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| Slow-fast 0.1 | 0.0916 | 0.3780 | 0.2348 | 0.4629 | 1.980 | 1.040 |
+| Slow-fast 1.0 | 0.0963 | 0.4209 | 0.2586 | 0.5341 | 2.791 | 1.027 |
+| Flow-aligned | 0.2128 | 0.6661 | 0.4394 | 0.5599 | 1.949 | 1.688 |
+| Innovation noisy | 0.0811 | 0.4301 | 0.2556 | 0.4858 | 8.419 | 2.143 |
+| Innovation clean | 0.0880 | 0.4676 | 0.2778 | 0.4305 | 8.906 | 1.297 |
+
+Slow-fast 0.1 nearly matches hierarchical linear MSE but remains spectrally
+collapsed. Innovation-noisy gives the strongest centered geometry among the
+research variants, but does not beat hierarchical on the primary metric.
+
 ## Selection rule
 
 Among artifacts accepted by the unchanged official scorer and containing finite

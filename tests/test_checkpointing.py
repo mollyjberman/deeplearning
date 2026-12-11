@@ -10,6 +10,7 @@ from physics_jepa.checkpointing import (
     build_training_checkpoint,
     latest_valid_checkpoint,
     load_training_checkpoint,
+    restore_rng_state,
 )
 
 
@@ -157,6 +158,27 @@ def test_rng_streams_continue_exactly_after_resume(tmp_path):
     actual = (random.random(), np.random.rand(), torch.rand(3))
     assert expected[:2] == actual[:2]
     torch.testing.assert_close(expected[2], actual[2], rtol=0, atol=0)
+
+
+def test_cuda_rng_state_is_normalized_to_cpu_bytes(monkeypatch):
+    state = build_training_checkpoint(
+        model_components=[make_state()[0]],
+        loss_module=make_state()[1],
+        optimizer=make_state()[2],
+        scheduler=make_state()[3],
+        epoch=0,
+        batch_in_epoch=0,
+        global_step=0,
+        config={},
+    )["rng"]
+    state["cuda"] = [np.asarray([1, 2, 3], dtype=np.uint8)]
+    observed = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "set_rng_state_all", observed.append)
+    restore_rng_state(state)
+    assert len(observed) == 1
+    assert all(value.device.type == "cpu" for value in observed[0])
+    assert all(value.dtype == torch.uint8 for value in observed[0])
 
 
 def test_latest_valid_checkpoint_skips_corrupt_and_partial_files(tmp_path):

@@ -44,7 +44,11 @@ def restore_rng_state(state):
     np.random.set_state(state["numpy"])
     torch.set_rng_state(state["torch"].cpu())
     if state.get("cuda") and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(state["cuda"])
+        cuda_states = [
+            torch.as_tensor(value, dtype=torch.uint8, device="cpu")
+            for value in state["cuda"]
+        ]
+        torch.cuda.set_rng_state_all(cuda_states)
 
 
 def source_metadata(repository=None):

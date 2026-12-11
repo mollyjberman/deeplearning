@@ -66,6 +66,8 @@ echo "W&B mode: $WANDB_MODE"
 TRAIN_PID=""
 REQUEUE_REQUESTED=0
 SELF_TRIGGER_PID=""
+SELF_TRIGGER_ARMED=0
+SELF_TRIGGER_MARKER=""
 
 handle_preemption() {
   if [[ "$REQUEUE_REQUESTED" -eq 1 ]]; then
@@ -96,21 +98,22 @@ TRAIN_PID=$!
 
 # The requeue smoke test can exercise the real checkpoint/restart path without
 # relying on a login-node watcher. On the first execution only, wait until the
-# trainer has produced a full checkpoint and then signal this batch step. The
-# marker lives in the persistent run directory, so the requeued execution will
-# resume normally instead of triggering itself a second time.
+# trainer has produced a full checkpoint and then signal the training step.
+# After the trainer checkpoint-exits, this batch shell explicitly requests the
+# requeue. The marker persists so the restarted execution cannot trigger twice.
 if [[ "${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1" ]]; then
   mkdir -p "$RUN_DIR"
   SELF_TRIGGER_MARKER="$RUN_DIR/.self-requeue-triggered"
   if [[ ! -e "$SELF_TRIGGER_MARKER" ]]; then
+    SELF_TRIGGER_ARMED=1
     (
       while kill -0 "$TRAIN_PID" 2>/dev/null; do
         checkpoint=$(find "$RUN_DIR" -maxdepth 1 -type f \
           -name 'checkpoint-*.pt' -print -quit 2>/dev/null || true)
         if [[ -n "$checkpoint" ]]; then
-          : > "$SELF_TRIGGER_MARKER"
           echo "Self-triggering requeue after checkpoint: $checkpoint"
-          scontrol signal USR1 "${SLURM_JOB_ID}.batch"
+          scontrol signal USR1 "${SLURM_JOB_ID}.0"
+          : > "$SELF_TRIGGER_MARKER"
           exit 0
         fi
         sleep 5
@@ -122,5 +125,17 @@ if [[ "${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1" ]]; then
   fi
 fi
 
-wait "$TRAIN_PID"
+TRAIN_STATUS=0
+wait "$TRAIN_PID" || TRAIN_STATUS=$?
+
+if [[ "$SELF_TRIGGER_ARMED" -eq 1 && -e "$SELF_TRIGGER_MARKER" ]]; then
+  echo "Self-triggered training step exited with status $TRAIN_STATUS"
+  echo "Requesting requeue for job $SLURM_JOB_ID"
+  scontrol requeue "$SLURM_JOB_ID"
+  exit 0
+fi
+
+if [[ "$TRAIN_STATUS" -ne 0 ]]; then
+  exit "$TRAIN_STATUS"
+fi
 echo "End: $(date --iso-8601=seconds)"

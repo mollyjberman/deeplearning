@@ -68,7 +68,9 @@ def test_requeue_smoke_self_triggers_once_after_a_checkpoint():
     assert '"${REQUEUE_SMOKE_SELF_TRIGGER:-0}" == "1"' in job
     assert ".self-requeue-triggered" in job
     assert "-name 'checkpoint-*.pt'" in job
-    assert 'scontrol signal USR1 "${SLURM_JOB_ID}.batch"' in job
+    assert 'scontrol signal USR1 "${SLURM_JOB_ID}.0"' in job
+    assert 'if [[ "$SELF_TRIGGER_ARMED" -eq 1' in job
+    assert 'scontrol requeue "$SLURM_JOB_ID"' in job
 
 
 def test_smoke_verifier_accepts_complete_finite_checkpoints(tmp_path):

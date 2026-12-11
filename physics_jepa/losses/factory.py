@@ -18,6 +18,7 @@ SUPPORTED_LOSSES = (
     "legacy_sigreg",
     "sigreg",
     "hierarchical_sigreg",
+    "hierarchical_hybrid",
     "slow_fast_svreg",
     "flow_aligned",
     "difference_innovation",
@@ -94,13 +95,16 @@ def build_jepa_loss(
             slice_chunk_size=sigreg_slice_chunk_size,
             base_seed=sigreg_seed,
         )
-    if name == "hierarchical_sigreg":
+    if name in {"hierarchical_sigreg", "hierarchical_hybrid"}:
         return HierarchicalSIGRegLoss(
             sim_coeff=sim_coeff,
             global_coeff=global_coeff,
             local_coeff=local_coeff,
             dynamic_coeff=dynamic_coeff,
             dynamic_type=dynamic_type,
+            global_type=("vicreg" if name == "hierarchical_hybrid" else "sigreg"),
+            global_std_coeff=std_coeff,
+            global_cov_coeff=cov_coeff,
             num_slices=num_slices,
             num_local_samples=num_local_samples,
             num_dynamic_samples=num_dynamic_samples,

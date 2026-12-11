@@ -67,6 +67,12 @@ def test_short_evaluation_is_validation_only_and_dependency_driven():
     assert "--test" not in score
 
 
+def test_every_slurm_job_requests_requeue():
+    root = Path(__file__).resolve().parents[1]
+    for path in (root / "jobs").glob("*.slurm"):
+        assert "#SBATCH --requeue" in path.read_text(), path
+
+
 def test_research_matrix_contains_five_controlled_variants():
     root = Path(__file__).resolve().parents[1]
     script = (root / "scripts/submit_research_matrix.sh").read_text()
@@ -78,6 +84,25 @@ def test_research_matrix_contains_five_controlled_variants():
     assert "+train.steps=160" in script
     assert "dataset.resolution=224" in script
     assert "subset_config_path" not in script
+
+
+def test_geometry_ablation_matrix_is_matched_and_excludes_existing_reference():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "scripts/submit_geometry_ablation_matrix.sh").read_text()
+    expected = (
+        "submit hier-global5 hierarchical_sigreg 5 1 1",
+        "submit hier-global-only hierarchical_sigreg 1 0 0",
+        "submit hier-global-local hierarchical_sigreg 1 1 0",
+        "submit hier-global-dynamic hierarchical_sigreg 1 0 1",
+        "submit hybrid-111 hierarchical_hybrid 1 1 1",
+        "submit hybrid-global5 hierarchical_hybrid 5 1 1",
+    )
+    for command in expected:
+        assert command in script
+    assert "+train.steps=160" in script
+    assert "dataset.resolution=224" in script
+    assert "subset_config_path" not in script
+    assert "submit hierarchical hierarchical_sigreg 1 1 1" not in script
 
 
 def test_research_evaluation_is_dependency_driven_and_validation_only():

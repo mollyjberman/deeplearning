@@ -23,6 +23,21 @@ def test_factory_builds_hierarchical_sigreg():
     assert (loss.global_coeff, loss.local_coeff, loss.dynamic_coeff) == (1, 2, 3)
 
 
+def test_factory_builds_hierarchical_hybrid_with_global_vicreg():
+    loss = build_jepa_loss(
+        "hierarchical_hybrid",
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        std_coeff=7,
+        cov_coeff=3,
+    )
+    assert isinstance(loss, HierarchicalSIGRegLoss)
+    assert loss.global_type == "vicreg"
+    assert loss.global_std_coeff == 7
+    assert loss.global_cov_coeff == 3
+
+
 @pytest.mark.parametrize(
     ("kwargs", "message"),
     [
@@ -39,6 +54,11 @@ def test_factory_builds_hierarchical_sigreg():
 def test_hierarchical_configuration_validation(kwargs, message):
     with pytest.raises(ValueError, match=message):
         build_jepa_loss("hierarchical_sigreg", **kwargs)
+
+
+def test_hierarchical_rejects_unknown_global_type():
+    with pytest.raises(ValueError, match="Unknown global_type"):
+        HierarchicalSIGRegLoss(global_type="isotropic")
 
 
 def test_disabled_hierarchy_is_exact_prediction_objective_without_context():
@@ -73,6 +93,72 @@ def test_global_term_pools_all_latent_sites(monkeypatch):
     monkeypatch.setattr(loss_fn.global_sigreg, "two_branch_distribution_loss", capture)
     loss_fn(prediction, target)
     assert observed == [(torch.Size([3, 6]), torch.Size([3, 6]))]
+
+
+def test_hybrid_global_vicreg_uses_pooled_vectors_and_reports_components(monkeypatch):
+    prediction, target, context = make_latents(requires_grad=True)
+    loss_fn = HierarchicalSIGRegLoss(
+        global_type="vicreg",
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        num_slices=8,
+        num_local_samples=17,
+        num_dynamic_samples=19,
+    )
+    observed = []
+
+    def capture(x, y, **kwargs):
+        observed.append((x.shape, y.shape, kwargs))
+        zero = (x.sum() + y.sum()) * 0
+        one = zero + 1
+        return one, zero, one, one, one, one, one, one
+
+    monkeypatch.setattr("physics_jepa.losses.hierarchical.vicreg_loss", capture)
+    losses = loss_fn(prediction, target, context=context)
+    losses["loss"].backward()
+    assert observed[0][0:2] == (torch.Size([3, 6]), torch.Size([3, 6]))
+    assert observed[0][2]["sim_coeff"] == 0
+    assert {"global_std_loss", "global_cov_loss"}.issubset(losses)
+    for value in (prediction, target, context):
+        assert value.grad is not None and torch.isfinite(value.grad).all()
+
+
+def test_hybrid_forward_has_no_label_input():
+    prediction, target, context = make_latents()
+    loss_fn = build_jepa_loss(
+        "hierarchical_hybrid",
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        num_slices=8,
+        num_local_samples=16,
+        num_dynamic_samples=16,
+    )
+    losses = loss_fn(prediction, target, context=context)
+    assert torch.isfinite(losses["loss"])
+
+
+def test_hybrid_sampling_and_projection_state_is_checkpointable():
+    prediction, target, context = make_latents()
+    original = build_jepa_loss(
+        "hierarchical_hybrid",
+        global_coeff=1,
+        local_coeff=1,
+        dynamic_coeff=1,
+        num_slices=8,
+        num_local_samples=17,
+        num_dynamic_samples=19,
+        sigreg_slice_chunk_size=4,
+        sigreg_seed=91,
+    )
+    original(prediction, target, context=context)
+    restored = copy.deepcopy(original)
+    restored.load_state_dict(copy.deepcopy(original.state_dict()))
+    first = original(prediction, target, context=context)
+    second = restored(prediction, target, context=context)
+    for name in first:
+        torch.testing.assert_close(first[name], second[name])
 
 
 def test_local_term_uses_bounded_sites_as_samples(monkeypatch):

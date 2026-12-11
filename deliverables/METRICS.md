@@ -18,11 +18,11 @@
 
 | Method | Training job | Extraction job | State | Runtime | Restarts |
 |---|---:|---:|---|---:|---:|
-| Prediction-only | 73536 | 73538 | TBD | TBD | TBD |
-| VICReg | 73463 | 73472 | TBD | TBD | TBD |
-| Legacy SIGReg | 73464 | 73473 | TBD | TBD | TBD |
-| Corrected SIGReg | 73537 | 73539 | TBD | TBD | TBD |
-| Hierarchical SIGReg | 73466 | 73475 | Completed | 00:03:22 | 12 |
+| Prediction-only | 73536 | 73682 | Completed | 00:03:04 | 30 |
+| VICReg | 73463 | 73688 | Completed | 00:03:03 | 28 |
+| Legacy SIGReg | 73464 | 73689 | Completed | 00:02:57 | 40 |
+| Corrected SIGReg | 73537 | 73690 | Completed | 00:03:03 | 14 |
+| Hierarchical SIGReg | 73466 | 73691 | Completed | 00:03:22 | 12 |
 
 ## Official validation results
 
@@ -31,21 +31,24 @@ scorer receipt.
 
 | Method | Linear alpha | Linear zeta | Linear mean | Lambda | kNN alpha | kNN zeta | kNN mean | k |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Prediction-only | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| VICReg | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| Legacy SIGReg | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| Corrected SIGReg | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
-| Hierarchical SIGReg | TBD | TBD | TBD | TBD | TBD | TBD | TBD | TBD |
+| Prediction-only | 0.1440 | 0.5194 | 0.3317 | 0.001 | 0.2412 | 0.6706 | 0.4559 | 10 |
+| VICReg | 0.1371 | 0.4756 | 0.3063 | 1 | 0.0694 | 0.5933 | 0.3314 | 10 |
+| Legacy SIGReg | 0.1335 | 0.4848 | 0.3091 | 0.001 | 0.2699 | 0.6483 | 0.4591 | 10 |
+| Corrected SIGReg | 0.1341 | 0.5074 | 0.3207 | 0.001 | 0.2619 | 0.6621 | 0.4620 | 10 |
+| Hierarchical SIGReg | 0.0704 | 0.3861 | 0.2283 | 0.01 | 0.2597 | 0.7528 | 0.5063 | 20 |
 
 ## Collapse diagnostics
 
-| Method | Effective rank | Mean std | Covariance penalty | Dynamic diagnostic |
+| Method | RankMe | Participation ratio | Mean std | Covariance off-diagonal ratio |
 |---|---:|---:|---:|---:|
-| Prediction-only | TBD | TBD | TBD | TBD |
-| VICReg | TBD | TBD | TBD | TBD |
-| Legacy SIGReg | TBD | TBD | TBD | TBD |
-| Corrected SIGReg | TBD | TBD | TBD | TBD |
-| Hierarchical SIGReg | TBD | TBD | TBD | TBD |
+| Prediction-only | 1.176 | 2.604 | 0.00011 | 0.982 |
+| VICReg | 11.491 | 3.194 | 0.15157 | 0.977 |
+| Legacy SIGReg | 1.262 | 2.639 | 0.00015 | 0.983 |
+| Corrected SIGReg | 1.213 | 2.556 | 0.00012 | 0.982 |
+| Hierarchical SIGReg | 4.920 | 1.032 | 0.06920 | 0.995 |
+
+These diagnostics use globally pooled validation embeddings. They do not by
+themselves establish whether unpooled local or transition features collapse.
 
 ## Selection rule
 

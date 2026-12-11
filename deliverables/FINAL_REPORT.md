@@ -11,9 +11,13 @@ the physical parameters alpha and zeta. We compare prediction-only training,
 VICReg, the supplied legacy SIGReg implementation, corrected SIGReg, and a
 hierarchical regularizer that separately constrains pooled, local, and dynamic
 latent views. Under a matched 160-update, 224-resolution preliminary budget,
-the best validation method is **TBD** with linear-probe mean MSE **TBD**. These
-short fixed-budget results assess early representation quality rather than full
-convergence.
+hierarchical SIGReg gives the lowest validation linear-probe mean MSE,
+**0.2283**, compared with **0.3063** for the strongest required baseline,
+VICReg. However, pooled embedding diagnostics show a centered participation
+ratio of only **1.032** for hierarchical SIGReg versus **3.194** for VICReg.
+These short fixed-budget results assess early representation quality rather
+than full convergence and show that parameter accessibility and dimensional
+non-collapse are distinct.
 
 ## 1. Problem and constraints
 
@@ -64,19 +68,30 @@ than retroactively claimed as an evaluated baseline.
 
 | Method | Linear alpha | Linear zeta | Linear mean | kNN mean | Runtime |
 |---|---:|---:|---:|---:|---:|
-| Prediction-only | TBD | TBD | TBD | TBD | TBD |
-| VICReg | TBD | TBD | TBD | TBD | TBD |
-| Legacy SIGReg | TBD | TBD | TBD | TBD | TBD |
-| Corrected SIGReg | TBD | TBD | TBD | TBD | TBD |
-| Hierarchical | TBD | TBD | TBD | TBD | TBD |
+| Prediction-only | 0.1440 | 0.5194 | 0.3317 | 0.4559 | 00:03:04 |
+| VICReg | 0.1371 | 0.4756 | 0.3063 | 0.3314 | 00:03:03 |
+| Legacy SIGReg | 0.1335 | 0.4848 | 0.3091 | 0.4591 | 00:02:57 |
+| Corrected SIGReg | 0.1341 | 0.5074 | 0.3207 | 0.4620 | 00:03:03 |
+| Hierarchical | **0.0704** | **0.3861** | **0.2283** | 0.5063 | 00:03:22 |
 
-TBD: report every method, including negative results. Discuss the uncertainty
-created by one seed and a short training budget.
+Hierarchical SIGReg improves linear mean MSE by 25.5% relative to VICReg, but
+VICReg gives substantially lower kNN mean MSE (0.3314 versus 0.5063). All
+values are single-seed, short-budget validation results and are not evidence
+of convergence or seed-level statistical significance.
 
 ## 5. Collapse diagnostics
 
-TBD: effective rank, per-feature variance, covariance, embedding norm, and
-spatial/transition diagnostics on a fixed label-free sample.
+Globally pooled validation embeddings reveal different failure modes.
+Prediction-only and both SIGReg implementations have mean coordinate standard
+deviation near 0.0001. Hierarchical SIGReg raises mean standard deviation to
+0.06920 and RankMe to 4.920, but its centered participation ratio is 1.032 and
+its covariance off-diagonal ratio is 0.995, indicating that most centered
+variation occupies approximately one dominant direction. VICReg gives RankMe
+11.491, participation ratio 3.194, mean standard deviation 0.15157, and an
+off-diagonal ratio of 0.977. Thus hierarchical SIGReg makes the physical
+parameters more linearly accessible without producing the healthiest global
+geometry. Unpooled spatial and transition diagnostics remain necessary before
+making claims about local or dynamic collapse.
 
 ## 6. Reliability and reproducibility
 
@@ -87,7 +102,22 @@ Slurm restart histories, environment, and checkpoint-resume evidence.
 
 - Preliminary experiments use one seed and a matched short compute budget.
 - Coefficients were not exhaustively tuned.
-- SVReg and Slow SVReg were not added after the experiment freeze.
+- Research variants remain exploratory until matched scoring and diagnostics
+  complete; they do not retroactively alter the required baseline comparison.
 - Test metrics are reported only after the selection rule is frozen.
 
 TBD: write the final evidence-backed conclusion after validation scoring.
+
+## Statement of Contributions
+
+Molly Berman independently designed the project direction, made experimental
+decisions, implemented and tested the criteria, ran the NYU Burst experiments,
+and interpreted the results.
+
+## Use of LLM Tools
+
+OpenAI Codex assisted with code review, debugging, test-writing, experiment
+orchestration, documentation drafting, and analysis organization. Molly Berman
+reviewed the changes, executed the experiments, verified numerical statements
+against saved outputs, and is responsible for the final claims and references.
+No LLM output or synthetic data was used as representation-training data.

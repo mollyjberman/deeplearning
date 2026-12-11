@@ -8,6 +8,8 @@ slurm-*.out
 OLD/
 .ipynb_checkpoints/
 figures/
+!deliverables/figures/
+!deliverables/figures/**
 *.log
 */*.ipynb
 *.ipynb
@@ -15,6 +17,8 @@ figures/
 
 # Local data and generated training artifacts
 data/
+!deliverables/data/
+!deliverables/data/**
 checkpoints/
 dataset_cache/
 embeddings/

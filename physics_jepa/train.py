@@ -130,6 +130,15 @@ class Trainer:
 
         self.training_loop(model_components, loss_fn, optimizer, run_name)
 
+        if self.device.type == "cuda":
+            peak_allocated = torch.cuda.max_memory_allocated(self.device) / (1024 ** 3)
+            peak_reserved = torch.cuda.max_memory_reserved(self.device) / (1024 ** 3)
+            distprint(
+                f"peak CUDA memory: allocated={peak_allocated:.3f} GiB, "
+                f"reserved={peak_reserved:.3f} GiB",
+                local_rank=self.rank,
+            )
+
         if self.world_size > 1:
             dist.destroy_process_group()
     

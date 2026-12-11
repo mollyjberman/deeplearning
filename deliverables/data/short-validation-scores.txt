@@ -1,0 +1,8 @@
+MSE on val
+file                      F  linear α  linear ζ  linear      λ   kNN α   kNN ζ     kNN   k
+/scratch/mjb9467/fall26/artifacts/short-corrected-sigreg-s42.npz  4    0.1341    0.5074  0.3207  0.001  0.2619  0.6621  0.4620  10
+/scratch/mjb9467/fall26/artifacts/short-hierarchical-s42.npz  4    0.0704    0.3861  0.2283   0.01  0.2597  0.7528  0.5063  20
+/scratch/mjb9467/fall26/artifacts/short-legacy-sigreg-s42.npz  4    0.1335    0.4848  0.3091  0.001  0.2699  0.6483  0.4591  10
+/scratch/mjb9467/fall26/artifacts/short-prediction-only-s42.npz  4    0.1440    0.5194  0.3317  0.001  0.2412  0.6706  0.4559  10
+/scratch/mjb9467/fall26/artifacts/short-vicreg-s42.npz  4    0.1371    0.4756  0.3063      1  0.0694  0.5933  0.3314  10
+

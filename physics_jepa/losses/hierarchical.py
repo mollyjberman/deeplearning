@@ -5,6 +5,7 @@ import torch.nn.functional as F
 from torch import nn
 
 from .sigreg import SIGRegLoss
+from .vicreg import vicreg_loss
 
 
 class HierarchicalSIGRegLoss(nn.Module):
@@ -16,6 +17,7 @@ class HierarchicalSIGRegLoss(nn.Module):
     """
 
     SUPPORTED_DYNAMIC_TYPES = ("variance", "sigreg")
+    SUPPORTED_GLOBAL_TYPES = ("sigreg", "vicreg")
 
     def __init__(
         self,
@@ -24,6 +26,9 @@ class HierarchicalSIGRegLoss(nn.Module):
         local_coeff=0.0,
         dynamic_coeff=0.0,
         dynamic_type="variance",
+        global_type="sigreg",
+        global_std_coeff=1.0,
+        global_cov_coeff=1.0,
         num_slices=64,
         num_local_samples=1024,
         num_dynamic_samples=1024,
@@ -40,6 +45,11 @@ class HierarchicalSIGRegLoss(nn.Module):
             choices = ", ".join(self.SUPPORTED_DYNAMIC_TYPES)
             raise ValueError(
                 f"Unknown dynamic_type {dynamic_type!r}; expected one of {choices}"
+            )
+        if global_type not in self.SUPPORTED_GLOBAL_TYPES:
+            choices = ", ".join(self.SUPPORTED_GLOBAL_TYPES)
+            raise ValueError(
+                f"Unknown global_type {global_type!r}; expected one of {choices}"
             )
         if int(num_local_samples) <= 0:
             raise ValueError("num_local_samples must be positive")
@@ -62,6 +72,9 @@ class HierarchicalSIGRegLoss(nn.Module):
         self.local_coeff = float(local_coeff)
         self.dynamic_coeff = float(dynamic_coeff)
         self.dynamic_type = str(dynamic_type)
+        self.global_type = str(global_type)
+        self.global_std_coeff = float(global_std_coeff)
+        self.global_cov_coeff = float(global_cov_coeff)
         self.num_local_samples = int(num_local_samples)
         self.num_dynamic_samples = int(num_dynamic_samples)
         self.variance_gamma = float(variance_gamma)
@@ -179,15 +192,33 @@ class HierarchicalSIGRegLoss(nn.Module):
         metrics = {}
 
         if self.global_coeff > 0:
-            global_values = self.global_sigreg.two_branch_distribution_loss(
-                self._global_pool(prediction),
-                self._global_pool(target),
-            )
-            global_loss, global_prediction, global_target = global_values
-            metrics.update(
-                global_prediction_loss=global_prediction,
-                global_target_loss=global_target,
-            )
+            global_prediction_values = self._global_pool(prediction)
+            global_target_values = self._global_pool(target)
+            if self.global_type == "sigreg":
+                global_values = self.global_sigreg.two_branch_distribution_loss(
+                    global_prediction_values,
+                    global_target_values,
+                )
+                global_loss, global_prediction, global_target = global_values
+                metrics.update(
+                    global_prediction_loss=global_prediction,
+                    global_target_loss=global_target,
+                )
+            else:
+                global_values = vicreg_loss(
+                    global_prediction_values,
+                    global_target_values,
+                    sim_coeff=0.0,
+                    std_coeff=self.global_std_coeff,
+                    cov_coeff=self.global_cov_coeff,
+                    num_groups=1,
+                    fp32_stats=True,
+                )
+                global_loss = global_values[0]
+                metrics.update(
+                    global_std_loss=global_values[2],
+                    global_cov_loss=global_values[3],
+                )
 
         if self.local_coeff > 0:
             local_values = self._local_distribution(prediction, target)

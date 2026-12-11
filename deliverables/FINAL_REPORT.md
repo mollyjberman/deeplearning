@@ -60,6 +60,10 @@ than retroactively claimed as an evaluated baseline.
 - Input resolution: 224 x 224.
 - Architecture: identical encoder and predictor for all methods.
 - Preliminary budget: seed 42, 160 optimizer updates, 20 validation batches.
+- Scheduler caveat: the preliminary configuration requested two warmup epochs
+  while running for one 160-update epoch. Warmup was clamped to all 160
+  updates, so these experiments are fair matched screens but never entered the
+  cosine-decay phase and must not be described as converged training.
 - Embedding: deterministic mean over every latent site axis.
 - Scorer: unchanged official `score.py`, in validation mode during selection.
 - Infrastructure: one A100 per run and atomic checkpoints under scratch.
@@ -109,6 +113,9 @@ Slurm restart histories, environment, and checkpoint-resume evidence.
 ## 7. Limitations and conclusion
 
 - Preliminary experiments use one seed and a matched short compute budget.
+- The 160-update screens are warmup-only. Confirmation runs therefore restart
+  from scratch for 5,000 updates with 100 explicit warmup updates rather than
+  resuming scheduler-incompatible pilot checkpoints.
 - Coefficients were not exhaustively tuned.
 - Research variants remain exploratory until matched scoring and diagnostics
   complete; they do not retroactively alter the required baseline comparison.

@@ -4,6 +4,7 @@ All human-facing deliverables are maintained as Markdown until final export.
 
 - [FINAL_REPORT.md](FINAL_REPORT.md): report draft and verified-results table.
 - [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md): timed presentation outline and script.
+- [PRESENTATION_PLAN.md](PRESENTATION_PLAN.md): six-slide build and recording checklist.
 - [METRICS.md](METRICS.md): official validation metrics and experiment ledger.
 - [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
 - [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): final freeze and submission checks.

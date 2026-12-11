@@ -13,6 +13,12 @@
 | Embedding rule | Global mean over all latent site axes |
 | Selection split | Validation only |
 | Training commit | Record from each completed job log/checkpoint |
+| Pilot scheduler | 160/160 optimizer updates in warmup |
+
+The pilot scheduler setting makes this a controlled early-training screen, not
+a convergence comparison. Medium confirmation will restart the selected
+proposal and VICReg from scratch at seeds 42, 43, and 44 for 5,000 updates,
+using 100 explicit warmup updates.
 
 ## Job ledger
 

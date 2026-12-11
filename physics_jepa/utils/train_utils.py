@@ -3,6 +3,9 @@ import torch.distributed as dist
 import torch.nn.functional as F
 import os
 import math
+import json
+from datetime import datetime, timezone
+from pathlib import Path
 
 
 def should_step_optimizer(batch_index, grad_accum_steps):
@@ -83,6 +86,33 @@ def gather_losses_and_report(epoch_losses_dict, other_metrics, rank, world_size,
 def compute_metric_means(loss_dict, split='train', num_steps=None):
     # losses shape: [world_size, num_steps]
     return {f"{split}/{loss_name}": torch.stack(loss_arr).cpu().mean().item() for loss_name, loss_arr in loss_dict.items()}
+
+
+def append_jsonl_metrics(path, metrics, *, event="metrics"):
+    """Append one durable, machine-readable rank-zero metrics record.
+
+    Callers are responsible for invoking this only on rank zero.  The file is
+    deliberately append-only so resumed and requeued jobs retain their earlier
+    history.
+    """
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "event": str(event),
+    }
+    for key, value in metrics.items():
+        if isinstance(value, torch.Tensor):
+            value = value.detach().cpu().item()
+        elif hasattr(value, "item"):
+            value = value.item()
+        record[str(key)] = value
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, sort_keys=True, allow_nan=False) + "\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    return record
 
 def accuracy(pred, labels):
     pred = pred.squeeze()

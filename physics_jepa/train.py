@@ -25,6 +25,7 @@ from .utils.data_utils import mae
 from .utils.hydra import compose
 from .utils.misc import distprint
 from .utils.train_utils import (
+    append_jsonl_metrics,
     ddp_setup,
     gather_losses_and_report,
     incomplete_gradient_scale,
@@ -198,6 +199,25 @@ class Trainer:
         if self.rank == 0:
             out_path.mkdir(parents=True, exist_ok=True)
             OmegaConf.save(self.cfg, out_path / "config.yaml")
+        metrics_path = out_path / "metrics.jsonl"
+        if self.rank == 0:
+            append_jsonl_metrics(
+                metrics_path,
+                {
+                    "run_name": run_name,
+                    "world_size": self.world_size,
+                    "device": str(self.device),
+                    "total_batches": steps,
+                    "gradient_accumulation_steps": grad_accum_steps,
+                    "total_optimizer_updates": (
+                        total_updates if lr_scheduler is not None else None
+                    ),
+                    "warmup_optimizer_updates": (
+                        warmup_updates if lr_scheduler is not None else None
+                    ),
+                },
+                event="run_start",
+            )
 
         resume_setting = self.train_cfg.get("resume_from", None)
         resume_path = None
@@ -321,8 +341,20 @@ class Trainer:
                     # Get current learning rate from schedule
                     distprint(f"step {i}", local_rank=self.rank)
                     current_lr = lr_scheduler.get_last_lr()[0] if lr_scheduler is not None else self.train_cfg.lr
-                    other_metrics = {'train/lr': current_lr, 'train/epoch': epoch}
-                    gather_losses_and_report(epoch_losses_dict, other_metrics, self.rank, self.world_size, split='train', num_steps=self.train_cfg.report_every, dry_run=self.cfg.dry_run)
+                    other_metrics = {
+                        'train/lr': current_lr,
+                        'train/epoch': epoch,
+                        'train/global_step': i + 1,
+                    }
+                    if self.device.type == "cuda":
+                        other_metrics.update({
+                            'system/cuda_memory_allocated_gib': torch.cuda.memory_allocated(self.device) / (1024 ** 3),
+                            'system/cuda_memory_reserved_gib': torch.cuda.memory_reserved(self.device) / (1024 ** 3),
+                            'system/cuda_peak_memory_allocated_gib': torch.cuda.max_memory_allocated(self.device) / (1024 ** 3),
+                        })
+                    report = gather_losses_and_report(epoch_losses_dict, other_metrics, self.rank, self.world_size, split='train', num_steps=self.train_cfg.report_every, dry_run=self.cfg.dry_run)
+                    if self.rank == 0 and report is not None:
+                        append_jsonl_metrics(metrics_path, report, event="train_report")
                     epoch_losses_dict = defaultdict(list)
 
                     if self.rank == 0:
@@ -384,6 +416,12 @@ class Trainer:
             val_losses_dict = self.val(model_components, loss_fn, epoch)
             if val_losses_dict is not None:
                 distprint(f"Epoch {epoch} val loss: {val_losses_dict['val/loss']}", local_rank=self.rank)
+                if self.rank == 0:
+                    append_jsonl_metrics(
+                        metrics_path,
+                        {**val_losses_dict, "val/global_step": global_step},
+                        event="validation",
+                    )
 
             start_batch = 0
             if (epoch + 1) % self.train_cfg.save_every == 0:

@@ -1,0 +1,3 @@
+method	loss	global_coeff	local_coeff	dynamic_coeff
+selected-proposal	hierarchical_hybrid	1	1	1
+vicreg	vicreg	0	0	0

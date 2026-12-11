@@ -66,6 +66,19 @@ def test_short_evaluation_is_validation_only_and_dependency_driven():
     assert "--test" not in score
 
 
+def test_research_matrix_contains_five_controlled_variants():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "scripts/submit_research_matrix.sh").read_text()
+    assert "submit slow-fast-01 slow_fast_svreg 1.0" in script
+    assert "submit slow-fast-1 slow_fast_svreg 1.0" in script
+    assert "submit flow-aligned flow_aligned 0.0" in script
+    assert "submit innovation-noisy difference_innovation 1.0" in script
+    assert "submit innovation-clean difference_innovation 0.0" in script
+    assert "+train.steps=160" in script
+    assert "dataset.resolution=224" in script
+    assert "subset_config_path" not in script
+
+
 def test_slurm_job_launches_resolved_conda_python():
     root = Path(__file__).resolve().parents[1]
     script = (root / "jobs/train.slurm").read_text()

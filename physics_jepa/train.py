@@ -494,6 +494,16 @@ class Trainer:
                     "dynamic_variance_gamma", 1.0
                 ),
                 sigreg_eps=self.train_cfg.get("sigreg_eps", 1e-4),
+                svreg_coeff=self.train_cfg.get("svreg_coeff", 1.0),
+                slow_coeff=self.train_cfg.get("slow_coeff", 1.0),
+                fast_coeff=self.train_cfg.get("fast_coeff", 1.0),
+                slow_fraction=self.train_cfg.get("slow_fraction", 0.25),
+                flow_coeff=self.train_cfg.get("flow_coeff", 1.0),
+                flow_scale=self.train_cfg.get("flow_scale", 1.0),
+                velocity_start_channel=self.train_cfg.get(
+                    "velocity_start_channel", 1
+                ),
+                innovation_coeff=self.train_cfg.get("innovation_coeff", 1.0),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:

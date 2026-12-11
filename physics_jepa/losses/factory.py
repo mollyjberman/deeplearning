@@ -5,6 +5,11 @@ from .hierarchical import HierarchicalSIGRegLoss
 from .legacy_sigreg import LegacySIGRegLoss
 from .sigreg import SIGRegLoss
 from .vicreg import VICRegLoss
+from .research_variants import (
+    DifferenceInnovationLoss,
+    FlowAlignedLocalLoss,
+    SlowFastSVRegLoss,
+)
 
 
 SUPPORTED_LOSSES = (
@@ -13,6 +18,9 @@ SUPPORTED_LOSSES = (
     "legacy_sigreg",
     "sigreg",
     "hierarchical_sigreg",
+    "slow_fast_svreg",
+    "flow_aligned",
+    "difference_innovation",
 )
 
 
@@ -37,6 +45,14 @@ def build_jepa_loss(
     num_dynamic_samples=1024,
     dynamic_variance_gamma=1.0,
     sigreg_eps=1e-4,
+    svreg_coeff=1.0,
+    slow_coeff=1.0,
+    fast_coeff=1.0,
+    slow_fraction=0.25,
+    flow_coeff=1.0,
+    flow_scale=1.0,
+    velocity_start_channel=1,
+    innovation_coeff=1.0,
 ):
     """Build one explicit JEPA loss wrapper.
 
@@ -92,6 +108,40 @@ def build_jepa_loss(
             t_max=sigreg_t_max,
             t_points=sigreg_t_points,
             slice_chunk_size=sigreg_slice_chunk_size,
+            variance_gamma=dynamic_variance_gamma,
+            eps=sigreg_eps,
+            base_seed=sigreg_seed,
+        )
+    if name == "slow_fast_svreg":
+        return SlowFastSVRegLoss(
+            sim_coeff=sim_coeff,
+            svreg_coeff=svreg_coeff,
+            slow_coeff=slow_coeff,
+            fast_coeff=fast_coeff,
+            slow_fraction=slow_fraction,
+            num_slices=num_slices,
+            variance_gamma=dynamic_variance_gamma,
+            eps=sigreg_eps,
+            base_seed=sigreg_seed,
+        )
+    if name == "flow_aligned":
+        return FlowAlignedLocalLoss(
+            sim_coeff=sim_coeff,
+            flow_coeff=flow_coeff,
+            svreg_coeff=svreg_coeff,
+            velocity_start_channel=velocity_start_channel,
+            flow_scale=flow_scale,
+            num_slices=num_slices,
+            variance_gamma=dynamic_variance_gamma,
+            eps=sigreg_eps,
+            base_seed=sigreg_seed,
+        )
+    if name == "difference_innovation":
+        return DifferenceInnovationLoss(
+            sim_coeff=sim_coeff,
+            innovation_coeff=innovation_coeff,
+            svreg_coeff=svreg_coeff,
+            num_slices=num_slices,
             variance_gamma=dynamic_variance_gamma,
             eps=sigreg_eps,
             base_seed=sigreg_seed,

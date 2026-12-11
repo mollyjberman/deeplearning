@@ -10,6 +10,7 @@ latest=$(find /scratch/mjb9467/fall26/logs -type f \( \
   -name 'active-matter-jepa-*.out' -o \
   -name 'smoke-*.out' -o \
   -name 'short-*.out' \
+  -o -name 'research-*.out' \
   \) -print 2>/dev/null | sort | tail -1)
 if [[ -n "$latest" ]]; then
   echo "$latest"

@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+import torch
 from omegaconf import OmegaConf
 
 from .train import Trainer
@@ -14,6 +15,19 @@ class JepaTrainer(Trainer):
         ctx_embed = encoder(batch['context'])
         tgt_embed = encoder(batch['target'])
         pred = predictor(ctx_embed)
+
+        extra_loss_inputs = {}
+        if getattr(loss_fn, "requires_raw_fields", False):
+            extra_loss_inputs.update(
+                raw_context=batch["context"],
+                raw_target=batch["target"],
+            )
+        if getattr(loss_fn, "requires_difference_embedding", False):
+            raw_difference = batch["target"] - batch["context"]
+            # The difference branch is a target, not another route for the
+            # encoder to minimize the alignment loss by changing both sides.
+            with torch.no_grad():
+                extra_loss_inputs["difference_embedding"] = encoder(raw_difference)
         
         # Compute loss on projected embeddings
         if len(pred.shape) < 5:
@@ -21,9 +35,15 @@ class JepaTrainer(Trainer):
                 pred.unsqueeze(2),
                 tgt_embed.unsqueeze(2),
                 context=ctx_embed.unsqueeze(2),
+                **extra_loss_inputs,
             )
         else:
-            loss_dict = loss_fn(pred, tgt_embed, context=ctx_embed)
+            loss_dict = loss_fn(
+                pred,
+                tgt_embed,
+                context=ctx_embed,
+                **extra_loss_inputs,
+            )
 
         return pred, loss_dict
 

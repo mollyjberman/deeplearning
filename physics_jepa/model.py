@@ -33,6 +33,14 @@ def get_model_and_loss_cnn(
     num_dynamic_samples=1024,
     dynamic_variance_gamma=1.0,
     sigreg_eps=1e-4,
+    svreg_coeff=1.0,
+    slow_coeff=1.0,
+    fast_coeff=1.0,
+    slow_fraction=0.25,
+    flow_coeff=1.0,
+    flow_scale=1.0,
+    velocity_start_channel=1,
+    innovation_coeff=1.0,
 ):
     encoder = ConvEncoder(
         dims=dims,
@@ -60,6 +68,14 @@ def get_model_and_loss_cnn(
         num_dynamic_samples=num_dynamic_samples,
         dynamic_variance_gamma=dynamic_variance_gamma,
         sigreg_eps=sigreg_eps,
+        svreg_coeff=svreg_coeff,
+        slow_coeff=slow_coeff,
+        fast_coeff=fast_coeff,
+        slow_fraction=slow_fraction,
+        flow_coeff=flow_coeff,
+        flow_scale=flow_scale,
+        velocity_start_channel=velocity_start_channel,
+        innovation_coeff=innovation_coeff,
     )
     predictor = ConvPredictor(dims=list(reversed(encoder.dims))[:2])
     

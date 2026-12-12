@@ -211,6 +211,16 @@ def test_requeue_smoke_self_triggers_once_after_a_checkpoint():
     assert 'scontrol requeue "$SLURM_JOB_ID"' in job
 
 
+def test_missing_factorial_launcher_submits_only_unobserved_cells():
+    root = Path(__file__).resolve().parents[1]
+    script = (root / "scripts" / "submit_missing_factorial.sh").read_text()
+    assert "submit hier-local-only 1 0" in script
+    assert "submit hier-local-dynamic 1 1" in script
+    assert "dynamic-only" in script
+    assert "submit hier-dynamic-only" not in script
+    assert '--dependency="afterok:$train_id"' in script
+
+
 def test_smoke_verifier_accepts_complete_finite_checkpoints(tmp_path):
     runtime = tmp_path / "fall26"
     manifest = runtime / "smoke-jobs.tsv"

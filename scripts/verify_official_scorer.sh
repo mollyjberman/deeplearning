@@ -11,7 +11,14 @@ if [[ ! -f "$SCORER" ]]; then
   exit 1
 fi
 
-ACTUAL_SHA256="$(shasum -a 256 "$SCORER" | awk '{print $1}')"
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL_SHA256="$(sha256sum "$SCORER" | awk '{print $1}')"
+elif command -v shasum >/dev/null 2>&1; then
+  ACTUAL_SHA256="$(shasum -a 256 "$SCORER" | awk '{print $1}')"
+else
+  echo "Neither sha256sum nor shasum is available to verify score.py." >&2
+  exit 1
+fi
 
 if [[ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]]; then
   echo "Official scorer hash mismatch." >&2

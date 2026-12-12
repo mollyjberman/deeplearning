@@ -18,6 +18,7 @@
 - CPU scoring partition: `n2c48m24`.
 - Runtime storage: `/scratch/mjb9467/fall26`.
 - Automatic mixed precision: disabled in the reported training path.
+- Model parameters: 2,056,304 encoder + 801,664 predictor = 2,857,968 total.
 - Peak GPU memory: TBD from final selected run.
 - Total allocated GPU hours: TBD from final `sacct` accounting.
 

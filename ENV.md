@@ -21,7 +21,9 @@ disabled.
 
 ## Installation
 
-The exact package constraints are recorded in `requirements.txt`. On Burst:
+Minimum runtime dependencies are recorded in `requirements.txt`; the captured
+`pip freeze` from the final environment is the authoritative exact package
+record. On Burst:
 
 ```bash
 source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh

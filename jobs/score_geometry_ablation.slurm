@@ -14,20 +14,27 @@ set -euo pipefail
 
 PROJECT_DIR=/scratch/mjb9467/project
 RUNTIME_DIR=/scratch/mjb9467/fall26
+EVAL_MANIFEST=${GEOMETRY_ABLATION_EVAL_MANIFEST:-$RUNTIME_DIR/geometry-ablation-evaluation-jobs.tsv}
 
 source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
 conda activate project
 source /scratch/mjb9467/env.sh
 cd "$PROJECT_DIR"
 
-mapfile -t artifacts < <(find "$RUNTIME_DIR/artifacts" -maxdepth 1 \
-  -type f -name 'ablation-*-s42.npz' -print | sort)
+artifacts=()
+while IFS=$'\t' read -r method seed train_job_id train_job_name extract_job_id artifact checkpoint steps; do
+  [[ "$method" == "method" ]] && continue
+  artifacts+=("$artifact")
+done < "$EVAL_MANIFEST"
 
 if [[ "${#artifacts[@]}" -ne 6 ]]; then
   echo "Expected six geometry ablation artifacts, found ${#artifacts[@]}" >&2
   printf '%s\n' "${artifacts[@]}" >&2
   exit 1
 fi
+for artifact in "${artifacts[@]}"; do
+  [[ -f "$artifact" ]] || { echo "Missing artifact: $artifact" >&2; exit 1; }
+done
 
 python score.py "${artifacts[@]}" \
   --data "$THE_WELL_DATA_DIR/active_matter" | \

@@ -70,6 +70,25 @@ Slow-fast 0.1 nearly matches hierarchical linear MSE but remains spectrally
 collapsed. Innovation-noisy gives the strongest centered geometry among the
 research variants, but does not beat hierarchical on the primary metric.
 
+## Geometry ablations
+
+These are matched seed-42, 160-update validation screens. The optional
+hierarchical global-5 extraction remained delayed during cloud provisioning;
+the five completed artifacts were scored directly with the unchanged scorer.
+
+| Method | Linear alpha | Linear zeta | Linear mean | kNN mean | RankMe | Participation ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| Hierarchical global + dynamic | 0.0934 | 0.4151 | 0.2542 | 0.5187 | 3.961 | 1.024 |
+| Hierarchical global + local | 0.1357 | 0.5088 | 0.3222 | 0.4608 | 1.187 | 2.533 |
+| Hierarchical global-only | 0.1345 | 0.5083 | 0.3214 | 0.4633 | 1.220 | 2.569 |
+| Hybrid 1/1/1 | 0.0604 | 0.5108 | 0.2856 | 0.4107 | 5.882 | 1.254 |
+| Hybrid global-5 | 0.0729 | 0.4386 | 0.2558 | 0.4082 | 3.253 | 1.328 |
+
+The dynamic term accounts for most of the hierarchical linear-probe gain.
+Hybrid objectives increase coordinate scale and improve kNN relative to the
+original hierarchical screen, but they do not restore VICReg-like centered
+geometry.
+
 ## Selection rule
 
 Among artifacts accepted by the unchanged official scorer and containing finite

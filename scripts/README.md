@@ -11,6 +11,7 @@
 | `extract_embeddings.py` | Deterministic frozen-encoder artifact export |
 | `plot_validation_summary.py` | Rebuild tracked validation figures |
 | `finalize_audit_submission.sh` | Guarded final artifact and one-time test receipt |
+| `submit_confirmation_evaluations.sh` | Seed-safe confirmation extraction, validation scoring, and diagnostics |
 
 ## Experiment submission
 

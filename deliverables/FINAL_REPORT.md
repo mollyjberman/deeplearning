@@ -32,18 +32,40 @@ non-collapse are distinct.
 
 ### 2.1 JEPA prediction objective
 
-TBD: describe the context and target windows, encoder, predictor, and prediction
-loss using the final implementation and notation.
+Each sample contains four context frames followed by four target frames. A
+shared convolutional encoder maps both windows into latent tensors, and a
+convolutional predictor maps the context latent to the target-latent shape. The
+prediction objective is mean squared error over the complete latent tensor.
+For comparability with the supplied architecture, gradients flow through both
+shared-encoder branches; no momentum encoder or target stop-gradient is added.
+The encoder has 2,056,304 parameters and the predictor has 801,664, for
+2,857,968 trainable model parameters in total, well below the 100-million limit.
 
 ### 2.2 Baselines
 
-TBD: describe prediction-only, VICReg, legacy SIGReg, and corrected SIGReg.
-Explain why legacy behavior is preserved instead of silently modified.
+Prediction-only uses only latent MSE and therefore admits a constant solution.
+The supplied VICReg baseline treats latent sites as observations and channels
+as features, then applies invariance, coordinate-variance, and covariance
+terms. Legacy SIGReg preserves the supplied behavior: it flattens each latent
+video into one feature vector and reconstructs its projection object on every
+call. Corrected SIGReg instead treats sites as observations, retains advancing
+projection state in checkpoints, and matches sliced empirical characteristic
+functions to a standard Gaussian. Legacy behavior remains a named control so
+the repair is not presented as the proposed contribution.
 
 ### 2.3 Hierarchical anti-collapse objective
 
-TBD: define global pooled, local latent-site, and dynamic transition terms.
-Coefficient 1 is an initial controlled setting, not a claimed optimum.
+The proposed objective adds independently weighted global, local, and dynamic
+views to latent prediction. Global SIGReg acts on one pooled vector per window.
+Local SIGReg acts on a deterministic bounded sample of spatial latent sites.
+Because the final encoder has temporal length one, the dynamic variance floor
+acts on context-to-target window transitions, `prediction-context` and
+`target-context`, rather than adjacent final-layer frames. Coefficient 1 is an
+initial controlled setting, not a claimed optimum. Independent context/target
+augmentation noise also contributes to these transitions, so the present
+results establish transition sensitivity under augmentation rather than
+isolating physical motion; a matched zero-noise sensitivity run is required
+for the stronger interpretation.
 
 ### 2.4 Relation to SVReg
 
@@ -107,8 +129,14 @@ making claims about local or dynamic collapse.
 
 ## 6. Reliability and reproducibility
 
-TBD: commits, configs, seeds, job IDs, checkpoint hashes, artifact hashes,
-Slurm restart histories, environment, and checkpoint-resume evidence.
+Atomic full-state checkpoints contain the encoder, predictor, loss-module
+state, optimizer, scheduler, counters, resolved configuration, source metadata,
+and Python/NumPy/PyTorch/CUDA random states. Slurm jobs request requeue support,
+and deterministic extraction verifies architecture compatibility, finite
+embeddings, unique sample IDs, and the 1024-dimensional limit before an atomic
+NPZ write. Job IDs and preliminary runtimes are listed in `METRICS.md`; final
+confirmation checkpoint hashes, artifact hashes, peak memory, and total compute
+remain to be inserted after method freeze.
 
 ## 7. Limitations and conclusion
 

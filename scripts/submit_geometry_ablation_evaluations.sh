@@ -19,7 +19,8 @@ if [[ -e "$EVAL_MANIFEST" ]]; then
   exit 1
 fi
 
-printf 'method\ttrain_job_id\textract_job_id\tartifact\n' > "$EVAL_MANIFEST"
+printf 'method\tseed\ttrain_job_id\ttrain_job_name\textract_job_id\tartifact\tcheckpoint\ttrain_steps\n' \
+  > "$EVAL_MANIFEST"
 extract_ids=()
 
 while IFS=$'\t' read -r method train_job_id train_job_name seed steps resolution commit; do
@@ -32,8 +33,10 @@ while IFS=$'\t' read -r method train_job_id train_job_name seed steps resolution
   extract_id=${extract_id%%;*}
   extract_ids+=("$extract_id")
   artifact="$RUNTIME_DIR/artifacts/ablation-${method}-s42.npz"
-  printf '%s\t%s\t%s\t%s\n' \
-    "$method" "$train_job_id" "$extract_id" "$artifact" >> "$EVAL_MANIFEST"
+  checkpoint="$RUNTIME_DIR/checkpoints/${train_job_name}-${train_job_id}/checkpoint-$(printf '%09d' "$steps").pt"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    "$method" "$seed" "$train_job_id" "$train_job_name" "$extract_id" \
+    "$artifact" "$checkpoint" "$steps" >> "$EVAL_MANIFEST"
   echo "Geometry extraction for $method: job $extract_id"
 done < "$MANIFEST"
 

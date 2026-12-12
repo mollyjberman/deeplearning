@@ -14,21 +14,21 @@ set -euo pipefail
 
 PROJECT_DIR=/scratch/mjb9467/project
 RUNTIME_DIR=/scratch/mjb9467/fall26
-MANIFEST=${GEOMETRY_ABLATION_MANIFEST:-$RUNTIME_DIR/geometry-ablation-jobs.tsv}
+EVAL_MANIFEST=${GEOMETRY_ABLATION_EVAL_MANIFEST:-$RUNTIME_DIR/geometry-ablation-evaluation-jobs.tsv}
 
 source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
 conda activate project
 cd "$PROJECT_DIR"
 
-while IFS=$'\t' read -r method train_job_id train_job_name seed steps resolution commit; do
+while IFS=$'\t' read -r method seed train_job_id train_job_name extract_job_id artifact checkpoint steps; do
   [[ "$method" == "method" ]] && continue
   python scripts/compute_diagnostics.py \
-    "$RUNTIME_DIR/artifacts/ablation-${method}-s42.npz" \
+    "$artifact" \
     --output "$RUNTIME_DIR/diagnostics/ablation-${method}-val.json" \
     --method "$method" \
     --seed "$seed" \
     --split val \
-    --checkpoint "$RUNTIME_DIR/checkpoints/${train_job_name}-${train_job_id}/checkpoint-000000160.pt" \
+    --checkpoint "$checkpoint" \
     --step "$steps"
-done < "$MANIFEST"
+done < "$EVAL_MANIFEST"
 

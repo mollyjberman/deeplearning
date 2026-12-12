@@ -67,6 +67,13 @@ def test_short_evaluation_is_validation_only_and_dependency_driven():
     assert "--test" not in score
 
 
+def test_extraction_names_artifacts_by_explicit_seed():
+    root = Path(__file__).resolve().parents[1]
+    extract = (root / "jobs/extract_embeddings.slurm").read_text()
+    assert "SEED=${5:-42}" in extract
+    assert '${PREFIX}-${METHOD}-s${SEED}.npz' in extract
+
+
 def test_every_slurm_job_requests_requeue():
     root = Path(__file__).resolve().parents[1]
     for path in (root / "jobs").glob("*.slurm"):
@@ -119,6 +126,26 @@ def test_geometry_ablation_evaluation_is_complete_and_validation_only():
     assert "python score.py" in score
     assert "--test" not in score
     assert "scripts/compute_diagnostics.py" in diagnose
+    assert "--split val" in diagnose
+    assert "GEOMETRY_ABLATION_EVAL_MANIFEST" in score
+    assert "GEOMETRY_ABLATION_EVAL_MANIFEST" in diagnose
+    assert '"$artifact"' in diagnose
+    assert '"$checkpoint"' in diagnose
+
+
+def test_confirmation_evaluation_is_seed_safe_and_validation_only():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_confirmation_evaluations.sh").read_text()
+    extract = (root / "jobs/extract_embeddings.slurm").read_text()
+    score = (root / "jobs/score_confirmation.slurm").read_text()
+    diagnose = (root / "jobs/diagnose_confirmation.slurm").read_text()
+    assert 'confirmation "$seed"' in submit
+    assert "Expected six confirmation rows" in submit
+    assert submit.count('--dependency="afterok:$dependency"') == 2
+    assert "SEED=${5:-42}" in extract
+    assert "python score.py" in score
+    assert "--test" not in score
+    assert "confirmation-${method}-s${seed}-val.json" in diagnose
     assert "--split val" in diagnose
 
 

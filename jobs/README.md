@@ -8,6 +8,8 @@
 | `score_research.slurm` | Score exploratory research artifacts on validation | CPU |
 | `score_geometry_ablation.slurm` | Score geometry ablations on validation | CPU |
 | `diagnose_geometry_ablation.slurm` | Compute label-free ablation diagnostics | CPU |
+| `score_confirmation.slurm` | Score six multi-seed confirmation artifacts on validation | CPU |
+| `diagnose_confirmation.slurm` | Compute per-seed confirmation diagnostics | CPU |
 
 All jobs use the course Slurm account and request requeue support. Training and
 extraction logs are written under `/scratch/mjb9467/fall26/logs`. Test scoring

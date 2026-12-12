@@ -61,6 +61,24 @@ def test_model_builder_wires_explicit_loss_selection():
     assert isinstance(sigreg, SIGRegLoss)
 
 
+def test_active_matter_model_is_below_assignment_parameter_limit():
+    encoder, predictor, _ = get_model_and_loss_cnn(
+        dims=[16, 32, 64, 128, 128],
+        num_res_blocks=[3, 3, 3, 9, 3],
+        num_frames=4,
+        in_chans=11,
+        loss_name="vicreg",
+    )
+    encoder_parameters = sum(parameter.numel() for parameter in encoder.parameters())
+    predictor_parameters = sum(
+        parameter.numel() for parameter in predictor.parameters()
+    )
+
+    assert encoder_parameters == 2_056_304
+    assert predictor_parameters == 801_664
+    assert encoder_parameters + predictor_parameters < 100_000_000
+
+
 def test_active_matter_config_exposes_corrected_sigreg_settings():
     config_path = (
         Path(__file__).resolve().parents[1]

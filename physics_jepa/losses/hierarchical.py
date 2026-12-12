@@ -42,6 +42,8 @@ class HierarchicalSIGRegLoss(nn.Module):
         site_vicreg_coeff=0.0,
         site_vicreg_std_coeff=40.0,
         site_vicreg_cov_coeff=2.0,
+        site_vicreg_scope="prediction_target",
+        site_vicreg_ramp_steps=0,
     ):
         super().__init__()
         if dynamic_type not in self.SUPPORTED_DYNAMIC_TYPES:
@@ -86,8 +88,16 @@ class HierarchicalSIGRegLoss(nn.Module):
         self.site_vicreg_coeff = float(site_vicreg_coeff)
         self.site_vicreg_std_coeff = float(site_vicreg_std_coeff)
         self.site_vicreg_cov_coeff = float(site_vicreg_cov_coeff)
+        if site_vicreg_scope not in {"prediction_target", "context_target"}:
+            raise ValueError(
+                "site_vicreg_scope must be 'prediction_target' or 'context_target'"
+            )
+        self.site_vicreg_scope = str(site_vicreg_scope)
+        self.site_vicreg_ramp_steps = int(site_vicreg_ramp_steps)
         if self.site_vicreg_coeff < 0:
             raise ValueError("site_vicreg_coeff must be nonnegative")
+        if self.site_vicreg_ramp_steps < 0:
+            raise ValueError("site_vicreg_ramp_steps must be nonnegative")
 
         sigreg_kwargs = {
             "sim_coeff": 0.0,
@@ -207,6 +217,14 @@ class HierarchicalSIGRegLoss(nn.Module):
             raise ValueError(
                 "context embeddings are required when dynamic_coeff is positive"
             )
+        if (
+            self.site_vicreg_coeff > 0
+            and self.site_vicreg_scope == "context_target"
+            and context is None
+        ):
+            raise ValueError(
+                "context embeddings are required for context_target Site-VICReg"
+            )
 
         prediction_loss = F.mse_loss(prediction, target)
         zero = prediction_loss.new_zeros(())
@@ -278,7 +296,12 @@ class HierarchicalSIGRegLoss(nn.Module):
                 )
 
         if self.site_vicreg_coeff > 0:
-            site_values = self._site_vicreg(prediction, target)
+            site_first = (
+                context
+                if self.site_vicreg_scope == "context_target"
+                else prediction
+            )
+            site_values = self._site_vicreg(site_first, target)
             site_vicreg_loss = site_values[0]
             metrics.update(
                 site_vicreg_std_loss=site_values[2],
@@ -294,11 +317,20 @@ class HierarchicalSIGRegLoss(nn.Module):
         ):
             self.sampling_step.add_(1)
 
+        effective_site_coeff = self.site_vicreg_coeff
+        if self.site_vicreg_ramp_steps > 0:
+            ramp_fraction = min(
+                1.0,
+                float(self.sampling_step.item())
+                / float(self.site_vicreg_ramp_steps),
+            )
+            effective_site_coeff *= ramp_fraction
+
         anticollapse_loss = (
             self.global_coeff * global_loss
             + self.local_coeff * local_loss
             + self.dynamic_coeff * dynamic_loss
-            + self.site_vicreg_coeff * site_vicreg_loss
+            + effective_site_coeff * site_vicreg_loss
         )
         total_loss = self.sim_coeff * prediction_loss + anticollapse_loss
 
@@ -310,5 +342,8 @@ class HierarchicalSIGRegLoss(nn.Module):
             "local_loss": local_loss,
             "dynamic_loss": dynamic_loss,
             "site_vicreg_loss": site_vicreg_loss,
+            "site_vicreg_effective_coeff": prediction_loss.new_tensor(
+                effective_site_coeff
+            ),
             **metrics,
         }

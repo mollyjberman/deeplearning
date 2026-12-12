@@ -342,3 +342,38 @@ def test_site_vicreg_hybrid_reports_geometry_terms_and_backpropagates():
     assert metrics["site_vicreg_loss"] > 0
     assert "site_vicreg_std_loss" in metrics
     assert "site_vicreg_cov_loss" in metrics
+
+
+def test_context_target_site_vicreg_does_not_regularize_prediction():
+    loss_fn = build_jepa_loss(
+        "hierarchical_site_vicreg",
+        sim_coeff=0,
+        site_vicreg_coeff=1,
+        site_vicreg_scope="context_target",
+        std_coeff=1,
+        cov_coeff=1,
+        num_local_samples=16,
+    )
+    prediction, target, context = make_latents(requires_grad=True)
+    metrics = loss_fn(prediction, target, context=context)
+    metrics["loss"].backward()
+    assert prediction.grad is None or torch.count_nonzero(prediction.grad) == 0
+    assert context.grad is not None and torch.count_nonzero(context.grad) > 0
+    assert target.grad is not None and torch.count_nonzero(target.grad) > 0
+
+
+def test_site_vicreg_ramp_reaches_configured_coefficient():
+    loss_fn = build_jepa_loss(
+        "hierarchical_site_vicreg",
+        sim_coeff=0,
+        site_vicreg_coeff=1,
+        site_vicreg_ramp_steps=2,
+        std_coeff=1,
+        cov_coeff=1,
+        num_local_samples=16,
+    )
+    prediction, target, context = make_latents()
+    first = loss_fn(prediction, target, context=context)
+    second = loss_fn(prediction, target, context=context)
+    assert first["site_vicreg_effective_coeff"] == 0.5
+    assert second["site_vicreg_effective_coeff"] == 1.0

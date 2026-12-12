@@ -56,6 +56,8 @@ def build_jepa_loss(
     velocity_start_channel=1,
     innovation_coeff=1.0,
     site_vicreg_coeff=0.0,
+    site_vicreg_scope="prediction_target",
+    site_vicreg_ramp_steps=0,
 ):
     """Build one explicit JEPA loss wrapper.
 
@@ -122,6 +124,8 @@ def build_jepa_loss(
             ),
             site_vicreg_std_coeff=std_coeff,
             site_vicreg_cov_coeff=cov_coeff,
+            site_vicreg_scope=site_vicreg_scope,
+            site_vicreg_ramp_steps=site_vicreg_ramp_steps,
         )
     if name == "slow_fast_svreg":
         return SlowFastSVRegLoss(

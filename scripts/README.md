@@ -15,6 +15,7 @@
 | `submit_site_vicreg_confirmation.sh` | Train and extract the selected Site-VICReg 1.0 method for 5,000 updates on seeds 42–44 |
 | `submit_site_vicreg_prediction_balance.sh` | Targeted Site-VICReg pilots with prediction coefficients 10 and 20 |
 | `submit_site_vicreg_covariance_balance.sh` | Targeted Site-VICReg pilots with covariance weights 1.0 and 0.5 |
+| `submit_site_vicreg_separation_pilots.sh` | Exploratory encoder-only and ramped Site-VICReg pilots |
 
 ## Experiment submission
 

@@ -577,6 +577,12 @@ class Trainer:
                 trajectory_code_dim=self.train_cfg.get("trajectory_code_dim", 32),
                 trajectory_group_size=self.train_cfg.get("trajectory_group_size", 4),
                 site_vicreg_coeff=self.train_cfg.get("site_vicreg_coeff", 0.0),
+                site_vicreg_scope=self.train_cfg.get(
+                    "site_vicreg_scope", "prediction_target"
+                ),
+                site_vicreg_ramp_steps=self.train_cfg.get(
+                    "site_vicreg_ramp_steps", 0
+                ),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:

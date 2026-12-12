@@ -53,6 +53,8 @@ def get_model_and_loss_cnn(
     trajectory_code_dim=32,
     trajectory_group_size=4,
     site_vicreg_coeff=0.0,
+    site_vicreg_scope="prediction_target",
+    site_vicreg_ramp_steps=0,
 ):
     encoder_class = DualHeadConvEncoder if loss_name == "dual_head" else ConvEncoder
     encoder_kwargs = dict(
@@ -122,6 +124,8 @@ def get_model_and_loss_cnn(
         velocity_start_channel=velocity_start_channel,
             innovation_coeff=innovation_coeff,
             site_vicreg_coeff=site_vicreg_coeff,
+            site_vicreg_scope=site_vicreg_scope,
+            site_vicreg_ramp_steps=site_vicreg_ramp_steps,
         )
     predictor = ConvPredictor(dims=list(reversed(encoder.dims))[:2])
     

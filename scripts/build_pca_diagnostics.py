@@ -9,8 +9,13 @@ validation mode. This is a diagnostic transformation, not a submission model.
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
 
 from scripts.extract_embeddings import save_artifact
 

@@ -1,8 +1,14 @@
 import torch
 
-from physics_jepa.utils.model_utils import ConvEncoder, ConvPredictor, ConvDecoder
+from physics_jepa.utils.model_utils import (
+    ConvDecoder,
+    ConvEncoder,
+    ConvPredictor,
+    DualHeadConvEncoder,
+)
 from physics_jepa.losses import (
     BCS,
+    DualHeadJEPALoss,
     build_jepa_loss,
     vicreg_loss,
     vicreg_loss_3d,
@@ -41,14 +47,38 @@ def get_model_and_loss_cnn(
     flow_scale=1.0,
     velocity_start_channel=1,
     innovation_coeff=1.0,
+    dual_head_dim=64,
 ):
-    encoder = ConvEncoder(
+    encoder_class = DualHeadConvEncoder if loss_name == "dual_head" else ConvEncoder
+    encoder_kwargs = dict(
         dims=dims,
         in_chans=in_chans,
         num_res_blocks=num_res_blocks,
         num_frames=num_frames,
     )
-    loss = build_jepa_loss(
+    if encoder_class is DualHeadConvEncoder:
+        encoder_kwargs["head_dim"] = dual_head_dim
+    encoder = encoder_class(**encoder_kwargs)
+    if loss_name == "dual_head":
+        loss = DualHeadJEPALoss(
+            sim_coeff=sim_coeff,
+            global_coeff=global_coeff,
+            dynamic_coeff=dynamic_coeff,
+            std_coeff=std_coeff,
+            cov_coeff=cov_coeff,
+            dynamic_type=dynamic_type,
+            num_slices=num_slices,
+            num_dynamic_samples=num_dynamic_samples,
+            variance_gamma=dynamic_variance_gamma,
+            eps=sigreg_eps,
+            base_seed=sigreg_seed,
+            t_min=sigreg_t_min,
+            t_max=sigreg_t_max,
+            t_points=sigreg_t_points,
+            slice_chunk_size=sigreg_slice_chunk_size,
+        )
+    else:
+        loss = build_jepa_loss(
         loss_name,
         sim_coeff=sim_coeff,
         std_coeff=std_coeff,
@@ -75,8 +105,8 @@ def get_model_and_loss_cnn(
         flow_coeff=flow_coeff,
         flow_scale=flow_scale,
         velocity_start_channel=velocity_start_channel,
-        innovation_coeff=innovation_coeff,
-    )
+            innovation_coeff=innovation_coeff,
+        )
     predictor = ConvPredictor(dims=list(reversed(encoder.dims))[:2])
     
     return encoder, predictor, loss

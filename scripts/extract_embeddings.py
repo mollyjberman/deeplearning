@@ -25,19 +25,27 @@ def canonical_pool(latents):
 def load_encoder(checkpoint_path, cfg, device):
     """Construct the configured encoder and load it from a full or encoder checkpoint."""
 
-    from physics_jepa.utils.model_utils import ConvEncoder
+    from physics_jepa.utils.model_utils import ConvEncoder, DualHeadConvEncoder
 
     in_channels = (
         len(cfg.train.fields)
         if cfg.train.get("fields", None) is not None
         else int(cfg.dataset.num_chans)
     )
-    encoder = ConvEncoder(
+    encoder_class = (
+        DualHeadConvEncoder
+        if cfg.model.get("loss", "vicreg") == "dual_head"
+        else ConvEncoder
+    )
+    encoder_kwargs = dict(
         dims=list(cfg.model.dims),
         num_res_blocks=list(cfg.model.num_res_blocks),
         num_frames=int(cfg.dataset.num_frames),
         in_chans=in_channels,
     )
+    if encoder_class is DualHeadConvEncoder:
+        encoder_kwargs["head_dim"] = int(cfg.train.get("dual_head_dim", 64))
+    encoder = encoder_class(**encoder_kwargs)
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     if isinstance(checkpoint, dict) and "components" in checkpoint:
         if not checkpoint["components"]:
@@ -100,7 +108,9 @@ def dataset_metadata(dataset):
     return np.asarray(ids, dtype=str), np.asarray(labels, dtype=np.float64)
 
 
-def extract_split(encoder, dataset, *, batch_size, num_workers, device):
+def extract_split(
+    encoder, dataset, *, batch_size, num_workers, device, embedding_view="base"
+):
     """Extract one split without shuffling or stochastic model behavior."""
 
     loader = DataLoader(
@@ -115,7 +125,22 @@ def extract_split(encoder, dataset, *, batch_size, num_workers, device):
     with torch.inference_mode():
         for batch in loader:
             context = batch["context"].to(device, non_blocking=True)
-            pooled = canonical_pool(encoder(context))
+            latents = encoder(context)
+            if embedding_view != "base":
+                if not hasattr(encoder, "project_heads"):
+                    raise ValueError(
+                        f"embedding view {embedding_view!r} requires a dual-head encoder"
+                    )
+                global_latents, dynamic_latents = encoder.project_heads(latents)
+                if embedding_view == "global":
+                    latents = global_latents
+                elif embedding_view == "dynamic":
+                    latents = dynamic_latents
+                elif embedding_view == "concat":
+                    latents = torch.cat((global_latents, dynamic_latents), dim=1)
+                else:
+                    raise ValueError(f"unknown embedding view {embedding_view!r}")
+            pooled = canonical_pool(latents)
             chunks.append(pooled.float().cpu().numpy())
     if not chunks:
         raise ValueError(f"split {dataset.split!r} contains no samples")
@@ -200,6 +225,11 @@ def parse_args():
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--num-workers", type=int, default=4)
     parser.add_argument("--device", default="auto")
+    parser.add_argument(
+        "--embedding-view",
+        choices=("base", "global", "dynamic", "concat"),
+        default="base",
+    )
     return parser.parse_args()
 
 
@@ -223,6 +253,7 @@ def main():
             batch_size=args.batch_size,
             num_workers=args.num_workers,
             device=device,
+            embedding_view=args.embedding_view,
         )
         arrays[f"X_{output_split}"] = embeddings
         arrays[f"y_{output_split}"] = labels

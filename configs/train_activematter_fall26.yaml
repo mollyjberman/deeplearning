@@ -12,7 +12,7 @@ dataset:
 model:
   objective: "jepa"
   # none | vicreg | legacy_sigreg | sigreg | hierarchical_sigreg |
-  # hierarchical_hybrid |
+  # hierarchical_hybrid | dual_head |
   # slow_fast_svreg | flow_aligned | difference_innovation
   loss: "vicreg"
   dims: [16, 32, 64, 128, 128]
@@ -59,6 +59,8 @@ train:
   flow_scale: 1.0
   velocity_start_channel: 1
   innovation_coeff: 1.0
+  # Opt-in dual-head projection width; two heads concatenate to 128 dimensions.
+  dual_head_dim: 64
   predict_n_steps: false
   lr_scheduler: "cosine"
   lr_scheduler_warmup_epochs: 2

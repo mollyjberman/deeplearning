@@ -173,6 +173,24 @@ class ConvEncoder(nn.Module):
             x = self.res_blocks[i](x)
         return x
 
+
+class DualHeadConvEncoder(ConvEncoder):
+    """Shared convolutional encoder with separate global and dynamic heads."""
+
+    def __init__(self, *args, head_dim=64, **kwargs):
+        super().__init__(*args, **kwargs)
+        if int(head_dim) <= 0:
+            raise ValueError("head_dim must be positive")
+        self.head_dim = int(head_dim)
+        channels = int(self.dims[-1])
+        self.global_head = nn.Conv2d(channels, self.head_dim, kernel_size=1)
+        self.dynamic_head = nn.Conv2d(channels, self.head_dim, kernel_size=1)
+
+    def project_heads(self, latents):
+        if latents.ndim != 4:
+            raise ValueError("dual heads expect B x C x H x W latents")
+        return self.global_head(latents), self.dynamic_head(latents)
+
 class ConvEncoderViTTiny(nn.Module):
     def __init__(self,
                  in_chans=2,

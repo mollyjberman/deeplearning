@@ -34,6 +34,11 @@ class ToyEncoder(nn.Module):
         return torch.stack((values.mean(dim=1), values.amax(dim=1)), dim=1)
 
 
+class ToyDualEncoder(ToyEncoder):
+    def project_heads(self, values):
+        return values[:, :1], values[:, 1:]
+
+
 def synthetic_metadata(dataset):
     ids = np.asarray(
         [f"{file_id}:{object_id}:{t0}" for file_id, object_id, t0 in dataset.index],
@@ -88,3 +93,18 @@ def test_canonical_pool_averages_every_latent_site():
         extract_embeddings.canonical_pool(latents),
         latents.mean(dim=(2, 3, 4)),
     )
+
+
+def test_dual_head_export_views_are_explicit(tmp_path, monkeypatch):
+    dataset = SyntheticWindows()
+    monkeypatch.setattr(extract_embeddings, "dataset_metadata", synthetic_metadata)
+    global_values, _, _ = extract_embeddings.extract_split(
+        ToyDualEncoder(), dataset, batch_size=3, num_workers=0,
+        device=torch.device("cpu"), embedding_view="global"
+    )
+    concat_values, _, _ = extract_embeddings.extract_split(
+        ToyDualEncoder(), dataset, batch_size=3, num_workers=0,
+        device=torch.device("cpu"), embedding_view="concat"
+    )
+    assert global_values.shape == (7, 1)
+    assert concat_values.shape == (7, 2)

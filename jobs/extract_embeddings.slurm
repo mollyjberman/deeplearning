@@ -13,8 +13,8 @@
 
 set -euo pipefail
 
-if [[ "$#" -lt 3 || "$#" -gt 5 ]]; then
-  echo "Usage: sbatch jobs/extract_embeddings.slurm METHOD TRAIN_JOB_ID TRAIN_JOB_NAME [PREFIX] [SEED]" >&2
+if [[ "$#" -lt 3 || "$#" -gt 6 ]]; then
+  echo "Usage: sbatch jobs/extract_embeddings.slurm METHOD TRAIN_JOB_ID TRAIN_JOB_NAME [PREFIX] [SEED] [EMBEDDING_VIEW]" >&2
   exit 2
 fi
 
@@ -23,6 +23,7 @@ TRAIN_JOB_ID=$2
 TRAIN_JOB_NAME=$3
 PREFIX=${4:-short}
 SEED=${5:-42}
+EMBEDDING_VIEW=${6:-base}
 PROJECT_DIR=/scratch/mjb9467/project
 RUNTIME_DIR=/scratch/mjb9467/fall26
 RUN_DIR="$RUNTIME_DIR/checkpoints/${TRAIN_JOB_NAME}-${TRAIN_JOB_ID}"
@@ -48,6 +49,7 @@ echo "Seed: $SEED"
 echo "Training job: $TRAIN_JOB_ID"
 echo "Checkpoint: $CHECKPOINT"
 echo "Output: $OUTPUT"
+echo "Embedding view: $EMBEDDING_VIEW"
 echo "Git commit: $(git rev-parse HEAD)"
 
 python scripts/extract_embeddings.py \
@@ -57,6 +59,7 @@ python scripts/extract_embeddings.py \
   --output "$OUTPUT" \
   --batch-size 16 \
   --num-workers 8 \
-  --device cuda
+  --device cuda \
+  --embedding-view "$EMBEDDING_VIEW"
 
 sha256sum "$CHECKPOINT" "$OUTPUT"

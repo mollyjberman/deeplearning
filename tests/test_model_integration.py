@@ -33,7 +33,7 @@ def _install_test_timm_stub_if_needed():
 
 _install_test_timm_stub_if_needed()
 
-from physics_jepa.losses import SIGRegLoss, VICRegLoss  # noqa: E402
+from physics_jepa.losses import DualHeadJEPALoss, SIGRegLoss, VICRegLoss  # noqa: E402
 from physics_jepa.model import get_model_and_loss_cnn  # noqa: E402
 from physics_jepa.utils.model_utils import CosineLRScheduler  # noqa: E402
 from physics_jepa.utils.train_utils import optimizer_update_counts  # noqa: E402
@@ -59,6 +59,28 @@ def test_model_builder_wires_explicit_loss_selection():
 
     assert isinstance(vicreg, VICRegLoss)
     assert isinstance(sigreg, SIGRegLoss)
+
+
+def test_dual_head_builder_has_two_checkpointed_64d_heads():
+    encoder, predictor, loss = get_model_and_loss_cnn(
+        dims=[4, 8, 16, 32],
+        num_res_blocks=[1, 1, 1, 1],
+        num_frames=4,
+        in_chans=2,
+        loss_name="dual_head",
+        dual_head_dim=64,
+        global_coeff=1,
+        dynamic_coeff=1,
+        num_slices=8,
+        num_dynamic_samples=8,
+    )
+    values = torch.randn(2, 2, 4, 32, 32)
+    latents = encoder(values)
+    global_values, dynamic_values = encoder.project_heads(latents)
+    assert global_values.shape[1] == 64
+    assert dynamic_values.shape[1] == 64
+    assert isinstance(loss, DualHeadJEPALoss)
+    assert predictor(latents).shape == latents.shape
 
 
 def test_active_matter_model_is_below_assignment_parameter_limit():

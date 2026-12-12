@@ -16,6 +16,22 @@ class JepaTrainer(Trainer):
         tgt_embed = encoder(batch['target'])
         pred = predictor(ctx_embed)
 
+        if hasattr(encoder, "project_heads"):
+            global_pred, dynamic_pred = encoder.project_heads(pred)
+            global_tgt, dynamic_tgt = encoder.project_heads(tgt_embed)
+            _, dynamic_ctx = encoder.project_heads(ctx_embed)
+            loss_dict = loss_fn(
+                pred,
+                tgt_embed,
+                context=ctx_embed,
+                global_prediction=global_pred,
+                global_target=global_tgt,
+                dynamic_prediction=dynamic_pred,
+                dynamic_target=dynamic_tgt,
+                dynamic_context=dynamic_ctx,
+            )
+            return pred, loss_dict
+
         extra_loss_inputs = {}
         if getattr(loss_fn, "requires_raw_fields", False):
             extra_loss_inputs.update(

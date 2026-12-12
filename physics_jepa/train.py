@@ -571,6 +571,7 @@ class Trainer:
                     "velocity_start_channel", 1
                 ),
                 innovation_coeff=self.train_cfg.get("innovation_coeff", 1.0),
+                dual_head_dim=self.train_cfg.get("dual_head_dim", 64),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:

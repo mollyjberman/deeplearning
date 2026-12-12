@@ -16,7 +16,8 @@ printf 'prediction_coeff\tseed\ttrain_job_id\textract_job_id\tartifact\tgit_comm
 
 for prediction_coeff in 10 20; do
   job_name="pilot-site-vicreg-sim${prediction_coeff}-s42"
-  train_id=$(sbatch --parsable --job-name="$job_name" jobs/train.slurm \
+  train_id=$(sbatch --parsable --time=00:30:00 \
+    --job-name="$job_name" jobs/train.slurm \
     model.loss=hierarchical_site_vicreg "train.run_name=$job_name" \
     "train.sim_coeff=$prediction_coeff" \
     train.global_coeff=1 train.local_coeff=1 train.dynamic_coeff=1 \

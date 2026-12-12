@@ -13,6 +13,7 @@
 | `finalize_audit_submission.sh` | Guarded final artifact and one-time test receipt |
 | `submit_confirmation_evaluations.sh` | Seed-safe confirmation extraction, validation scoring, and diagnostics |
 | `submit_site_vicreg_confirmation.sh` | Train and extract the selected Site-VICReg 1.0 method for 5,000 updates on seeds 42–44 |
+| `submit_site_vicreg_prediction_balance.sh` | Targeted Site-VICReg pilots with prediction coefficients 10 and 20 |
 
 ## Experiment submission
 

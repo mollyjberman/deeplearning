@@ -22,7 +22,7 @@ SEED=$3
 PROJECT_DIR=/scratch/mjb9467/project
 RUNTIME_DIR=/scratch/mjb9467/fall26
 RUN_DIR="$RUNTIME_DIR/checkpoints/${TRAIN_JOB_NAME}-${TRAIN_JOB_ID}"
-OUTPUT="$RUNTIME_DIR/validation-artifacts/confirmation-site-vicreg-1p0-s${SEED}.npz"
+OUTPUT=${VALIDATION_OUTPUT:-$RUNTIME_DIR/validation-artifacts/confirmation-site-vicreg-1p0-s${SEED}.npz}
 
 source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
 conda activate project
@@ -30,7 +30,7 @@ source /scratch/mjb9467/env.sh
 cd "$PROJECT_DIR"
 export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-16}
-mkdir -p "$RUNTIME_DIR/validation-artifacts"
+mkdir -p "$(dirname "$OUTPUT")"
 
 CHECKPOINT=$(RUN_DIR="$RUN_DIR" python -c '
 import os

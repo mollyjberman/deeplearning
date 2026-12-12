@@ -4,6 +4,7 @@ set -euo pipefail
 PROJECT_DIR=${NYU_PROJECT_DIR:-/scratch/mjb9467/project}
 RUNTIME_DIR=${FALL26_RUNTIME_DIR:-/scratch/mjb9467/fall26}
 MANIFEST=${SITE_VICREG_BALANCE_MANIFEST:-$RUNTIME_DIR/site-vicreg-prediction-balance-jobs.tsv}
+COEFFICIENTS=${SITE_VICREG_BALANCE_COEFFICIENTS:-"10 20"}
 
 cd "$PROJECT_DIR"
 if [[ -e "$MANIFEST" ]]; then
@@ -14,7 +15,11 @@ fi
 mkdir -p "$RUNTIME_DIR/logs" "$RUNTIME_DIR/validation-artifacts"
 printf 'prediction_coeff\tseed\ttrain_job_id\textract_job_id\tartifact\tgit_commit\n' > "$MANIFEST"
 
-for prediction_coeff in 10 20; do
+for prediction_coeff in $COEFFICIENTS; do
+  if [[ "$prediction_coeff" != "10" && "$prediction_coeff" != "20" ]]; then
+    echo "Unsupported prediction coefficient: $prediction_coeff" >&2
+    exit 2
+  fi
   job_name="pilot-site-vicreg-sim${prediction_coeff}-s42"
   train_id=$(sbatch --parsable --time=00:30:00 \
     --job-name="$job_name" jobs/train.slurm \

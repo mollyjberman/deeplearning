@@ -5,10 +5,12 @@ from physics_jepa.utils.model_utils import (
     ConvEncoder,
     ConvPredictor,
     DualHeadConvEncoder,
+    TrajectoryCode,
 )
 from physics_jepa.losses import (
     BCS,
     DualHeadJEPALoss,
+    TrajectoryCodeLoss,
     build_jepa_loss,
     vicreg_loss,
     vicreg_loss_3d,
@@ -48,6 +50,8 @@ def get_model_and_loss_cnn(
     velocity_start_channel=1,
     innovation_coeff=1.0,
     dual_head_dim=64,
+    trajectory_code_dim=32,
+    trajectory_group_size=4,
 ):
     encoder_class = DualHeadConvEncoder if loss_name == "dual_head" else ConvEncoder
     encoder_kwargs = dict(
@@ -59,7 +63,17 @@ def get_model_and_loss_cnn(
     if encoder_class is DualHeadConvEncoder:
         encoder_kwargs["head_dim"] = dual_head_dim
     encoder = encoder_class(**encoder_kwargs)
-    if loss_name == "dual_head":
+    if str(loss_name).startswith("trajectory_code_"):
+        mode = str(loss_name).removeprefix("trajectory_code_")
+        encoder.trajectory_code = TrajectoryCode(
+            encoder.dims[-1], code_dim=trajectory_code_dim,
+            group_size=trajectory_group_size, mode=mode,
+        )
+        loss = TrajectoryCodeLoss(
+            sim_coeff=sim_coeff, code_coeff=bcs_coeff,
+            std_coeff=std_coeff, cov_coeff=cov_coeff,
+        )
+    elif loss_name == "dual_head":
         loss = DualHeadJEPALoss(
             sim_coeff=sim_coeff,
             global_coeff=global_coeff,

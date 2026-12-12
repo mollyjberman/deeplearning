@@ -12,7 +12,7 @@ dataset:
 model:
   objective: "jepa"
   # none | vicreg | legacy_sigreg | sigreg | hierarchical_sigreg |
-  # hierarchical_hybrid | dual_head |
+  # hierarchical_hybrid | dual_head | trajectory_code_{correct,shuffled,none} |
   # slow_fast_svreg | flow_aligned | difference_innovation
   loss: "vicreg"
   dims: [16, 32, 64, 128, 128]
@@ -61,6 +61,9 @@ train:
   innovation_coeff: 1.0
   # Opt-in dual-head projection width; two heads concatenate to 128 dimensions.
   dual_head_dim: 64
+  # Values above one group consecutive batch slots by label-free trajectory ID.
+  trajectory_group_size: 1
+  trajectory_code_dim: 32
   predict_n_steps: false
   lr_scheduler: "cosine"
   lr_scheduler_warmup_epochs: 2

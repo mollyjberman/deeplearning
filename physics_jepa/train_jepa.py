@@ -16,6 +16,19 @@ class JepaTrainer(Trainer):
         tgt_embed = encoder(batch['target'])
         pred = predictor(ctx_embed)
 
+        if hasattr(encoder, "trajectory_code"):
+            conditioning, code_view_a, code_view_b, _ = encoder.trajectory_code(
+                ctx_embed
+            )
+            pred = pred + conditioning
+            loss_dict = loss_fn(
+                pred,
+                tgt_embed,
+                code_view_a=code_view_a,
+                code_view_b=code_view_b,
+            )
+            return pred, loss_dict
+
         if hasattr(encoder, "project_heads"):
             global_pred, dynamic_pred = encoder.project_heads(pred)
             global_tgt, dynamic_tgt = encoder.project_heads(tgt_embed)

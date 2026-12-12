@@ -303,6 +303,8 @@ class Trainer:
                 loss_fn.train()
             if hasattr(self.train_loader.sampler, "set_epoch"):
                 self.train_loader.sampler.set_epoch(epoch)
+            if hasattr(self.train_loader.batch_sampler, "set_epoch"):
+                self.train_loader.batch_sampler.set_epoch(epoch)
             if hasattr(self.train_loader.dataset, "set_epoch"):
                 self.train_loader.dataset.set_epoch(epoch)
             if self.train_cfg.get("not_from_embeddings", False): # compute embeddings at each epoch
@@ -572,6 +574,8 @@ class Trainer:
                 ),
                 innovation_coeff=self.train_cfg.get("innovation_coeff", 1.0),
                 dual_head_dim=self.train_cfg.get("dual_head_dim", 64),
+                trajectory_code_dim=self.train_cfg.get("trajectory_code_dim", 32),
+                trajectory_group_size=self.train_cfg.get("trajectory_group_size", 4),
             )
 
             if 'encoder_path' in self.train_cfg and self.train_cfg.encoder_path is not None:

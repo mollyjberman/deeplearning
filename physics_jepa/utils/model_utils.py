@@ -191,6 +191,55 @@ class DualHeadConvEncoder(ConvEncoder):
             raise ValueError("dual heads expect B x C x H x W latents")
         return self.global_head(latents), self.dynamic_head(latents)
 
+
+class TrajectoryCode(nn.Module):
+    """Summarize grouped context windows and condition latent prediction."""
+
+    MODES = ("correct", "shuffled", "none")
+
+    def __init__(self, channels, code_dim=32, group_size=4, mode="correct"):
+        super().__init__()
+        if int(group_size) < 2 or int(group_size) % 2:
+            raise ValueError("trajectory group_size must be an even integer >= 2")
+        if mode not in self.MODES:
+            raise ValueError(f"unknown trajectory-code mode {mode!r}")
+        self.code_dim = int(code_dim)
+        self.group_size = int(group_size)
+        self.mode = str(mode)
+        self.window_projector = nn.Sequential(
+            nn.Linear(int(channels), int(channels)), nn.GELU(),
+            nn.Linear(int(channels), self.code_dim),
+        )
+        self.conditioner = nn.Linear(self.code_dim, int(channels))
+
+    def forward(self, context_latents):
+        pooled = context_latents.mean(dim=tuple(range(2, context_latents.ndim)))
+        if pooled.shape[0] % self.group_size:
+            raise ValueError("batch size must be divisible by trajectory group_size")
+        windows = self.window_projector(pooled).reshape(
+            -1, self.group_size, self.code_dim
+        )
+        half = self.group_size // 2
+        view_a = windows[:, :half].mean(dim=1)
+        view_b = windows[:, half:].mean(dim=1)
+        code = windows.mean(dim=1)
+        conditioned_code = code
+        if self.mode == "shuffled":
+            conditioned_code = code.roll(1, dims=0)
+        elif self.mode == "none":
+            conditioned_code = torch.zeros_like(code)
+        conditioning = self.conditioner(conditioned_code)
+        conditioning = conditioning.repeat_interleave(self.group_size, dim=0)
+        shape = (conditioning.shape[0], conditioning.shape[1]) + (1,) * (
+            context_latents.ndim - 2
+        )
+        return conditioning.reshape(shape), view_a, view_b, code
+
+    def encode_windows(self, context_latents):
+        """Return one label-free code per window for frozen scoring."""
+        pooled = context_latents.mean(dim=tuple(range(2, context_latents.ndim)))
+        return self.window_projector(pooled)
+
 class ConvEncoderViTTiny(nn.Module):
     def __init__(self,
                  in_chans=2,

@@ -25,7 +25,11 @@ def canonical_pool(latents):
 def load_encoder(checkpoint_path, cfg, device):
     """Construct the configured encoder and load it from a full or encoder checkpoint."""
 
-    from physics_jepa.utils.model_utils import ConvEncoder, DualHeadConvEncoder
+    from physics_jepa.utils.model_utils import (
+        ConvEncoder,
+        DualHeadConvEncoder,
+        TrajectoryCode,
+    )
 
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     saved = checkpoint.get("config", {}) if isinstance(checkpoint, dict) else {}
@@ -52,6 +56,14 @@ def load_encoder(checkpoint_path, cfg, device):
             saved_train.get("dual_head_dim", cfg.train.get("dual_head_dim", 64))
         )
     encoder = encoder_class(**encoder_kwargs)
+    saved_loss = saved_model.get("loss", cfg.model.get("loss", "vicreg"))
+    if str(saved_loss).startswith("trajectory_code_"):
+        encoder.trajectory_code = TrajectoryCode(
+            encoder.dims[-1],
+            code_dim=int(saved_train.get("trajectory_code_dim", 32)),
+            group_size=int(saved_train.get("trajectory_group_size", 4)),
+            mode=str(saved_loss).removeprefix("trajectory_code_"),
+        )
     if isinstance(checkpoint, dict) and "components" in checkpoint:
         if not checkpoint["components"]:
             raise ValueError("full checkpoint contains no model components")
@@ -129,6 +141,16 @@ def extract_split(
         for batch in loader:
             context = batch["context"].to(device, non_blocking=True)
             latents = encoder(context)
+            if embedding_view in {"trajectory_code", "trajectory_concat"}:
+                if not hasattr(encoder, "trajectory_code"):
+                    raise ValueError("trajectory view requires a trajectory-code encoder")
+                pooled_base = canonical_pool(latents)
+                code = encoder.trajectory_code.encode_windows(latents)
+                pooled = code if embedding_view == "trajectory_code" else torch.cat(
+                    (pooled_base, code), dim=1
+                )
+                chunks.append(pooled.float().cpu().numpy())
+                continue
             if embedding_view != "base":
                 if not hasattr(encoder, "project_heads"):
                     raise ValueError(
@@ -230,7 +252,7 @@ def parse_args():
     parser.add_argument("--device", default="auto")
     parser.add_argument(
         "--embedding-view",
-        choices=("base", "global", "dynamic", "concat"),
+        choices=("base", "global", "dynamic", "concat", "trajectory_code", "trajectory_concat"),
         default="base",
     )
     return parser.parse_args()

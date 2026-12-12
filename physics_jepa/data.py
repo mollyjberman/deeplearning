@@ -14,7 +14,11 @@ import random
 import weakref
 import multiprocessing as mp
 from collections import OrderedDict
-from .data_contracts import deterministic_augmentation_seed, format_jepa_sample
+from .data_contracts import (
+    TrajectoryBatchSampler,
+    deterministic_augmentation_seed,
+    format_jepa_sample,
+)
 
 class WellDatasetForJEPA(Dataset):
     """
@@ -200,7 +204,7 @@ class WellDatasetForJEPA(Dataset):
         ))
         return generator
 
-    def _format_sample(self, context, target, file_id):
+    def _format_sample(self, context, target, file_id, object_id, t0):
         physical_params = (
             self.physical_params_idx[file_id] if self.include_labels else None
         )
@@ -209,6 +213,8 @@ class WellDatasetForJEPA(Dataset):
             target,
             include_labels=self.include_labels,
             physical_params=physical_params,
+            trajectory_id=f"{file_id}:{object_id}",
+            window_t0=t0,
         )
 
     def __getitem__(self, i):
@@ -288,7 +294,7 @@ class WellDatasetForJEPA(Dataset):
             ctx_t = ctx_t + noise_ctx
             tgt_t = tgt_t + noise_tgt
 
-        return self._format_sample(ctx_t, tgt_t, file_id)
+        return self._format_sample(ctx_t, tgt_t, file_id, local_obj_idx, t0)
 
     # ---- Worker-local file LRU ----
 
@@ -726,6 +732,7 @@ def get_train_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None
         subset_config_path=cfg.dataset.get("subset_config_path", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
         seed=cfg[stage].get("seed", 42),
+        trajectory_group_size=cfg[stage].get("trajectory_group_size", 1),
     )
 
 def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
@@ -746,6 +753,7 @@ def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
         offset=cfg.dataset.get("offset", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
         seed=cfg[stage].get("seed", 42),
+        trajectory_group_size=cfg[stage].get("trajectory_group_size", 1),
     )
 
 def get_train_dataloader(
@@ -771,6 +779,7 @@ def get_train_dataloader(
         offset=None,
         subset_config_path=None,
         noise_std=0.0,
+        trajectory_group_size=1,
     ):
     dataset = get_dataset(dataset_name,
                           num_frames, 
@@ -790,6 +799,39 @@ def get_train_dataloader(
                         )
     if rank == 0:
         print(f"total number of block pairs in train dataset: {len(dataset)}")
+
+    def worker_init_fn(worker_id: int):
+        worker_seed = torch.initial_seed() % 2**32
+        worker_seed = worker_seed + rank if rank is not None else worker_seed
+
+        random.seed(worker_seed)
+        np.random.seed(worker_seed)
+        torch.manual_seed(worker_seed)
+
+    if int(trajectory_group_size) > 1:
+        if int(world_size) != 1:
+            raise ValueError("trajectory-grouped pilots currently require one process")
+        sampler_index = dataset.index
+        if dataset.subset_indices is not None:
+            sampler_index = [dataset.index[item] for item in dataset.subset_indices]
+        batch_sampler = TrajectoryBatchSampler(
+            sampler_index,
+            batch_size=batch_size,
+            group_size=trajectory_group_size,
+            seed=seed,
+            drop_last=True,
+        )
+        return DataLoader(
+            dataset=dataset,
+            batch_sampler=batch_sampler,
+            num_workers=num_workers,
+            worker_init_fn=worker_init_fn,
+            persistent_workers=persistent_workers,
+            pin_memory=pin_memory,
+            prefetch_factor=prefetch_factor,
+            generator=torch.Generator().manual_seed(seed),
+        )
+
     sampler = DistributedSampler(
         dataset=dataset,
         drop_last=True,
@@ -799,14 +841,6 @@ def get_train_dataloader(
         seed=seed,
     )
     
-    def worker_init_fn(worker_id: int):
-        worker_seed = torch.initial_seed() % 2**32
-        worker_seed = worker_seed + rank if rank is not None else worker_seed
-
-        random.seed(worker_seed)
-        np.random.seed(worker_seed)
-        torch.manual_seed(worker_seed)
-
     loader = DataLoader(
         dataset=dataset,
         sampler=sampler,
@@ -843,6 +877,7 @@ def get_val_dataloader(
         resolution=None,
         offset=None,
         noise_std=0.0,
+        trajectory_group_size=1,
     ):
     dataset = get_dataset(dataset_name, 
                           num_frames, 
@@ -859,6 +894,35 @@ def get_val_dataloader(
                           noise_std=noise_std,
                           seed=seed,
                         )
+    def worker_init_fn(worker_id: int):
+        worker_seed = torch.initial_seed() % 2**32
+        worker_seed = worker_seed + rank if world_size > 1 else worker_seed
+
+        random.seed(worker_seed)
+        np.random.seed(worker_seed)
+        torch.manual_seed(worker_seed)
+
+    if int(trajectory_group_size) > 1:
+        if int(world_size) != 1:
+            raise ValueError("trajectory-grouped pilots currently require one process")
+        batch_sampler = TrajectoryBatchSampler(
+            dataset.index,
+            batch_size=batch_size,
+            group_size=trajectory_group_size,
+            seed=seed + 1,
+            drop_last=True,
+        )
+        return DataLoader(
+            dataset=dataset,
+            batch_sampler=batch_sampler,
+            num_workers=4,
+            worker_init_fn=worker_init_fn,
+            persistent_workers=persistent_workers,
+            pin_memory=pin_memory,
+            prefetch_factor=prefetch_factor,
+            generator=torch.Generator().manual_seed(seed + 1),
+        )
+
     sampler = DistributedSampler(
         dataset=dataset,
         drop_last=True,
@@ -867,14 +931,6 @@ def get_val_dataloader(
         num_replicas=world_size,
         seed=seed,
     )
-    
-    def worker_init_fn(worker_id: int):
-        worker_seed = torch.initial_seed() % 2**32
-        worker_seed = worker_seed + rank if world_size > 1 else worker_seed
-
-        random.seed(worker_seed)
-        np.random.seed(worker_seed)
-        torch.manual_seed(worker_seed)
 
     val_loader = DataLoader(
         dataset=dataset,

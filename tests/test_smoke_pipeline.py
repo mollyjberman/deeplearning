@@ -157,6 +157,15 @@ def test_confirmation_training_uses_an_exact_global_step_budget():
     assert "+train.steps=5000" not in submit
 
 
+def test_confirmation_continuations_resume_without_overwriting_source_runs():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_confirmation_continuations.sh").read_text()
+    assert "TRAIN_RESUME_FROM=$checkpoint" in submit
+    assert "confirmation-continuation-jobs.tsv" in submit
+    assert "+train.max_steps=5000" in submit
+    assert "Expected six confirmation rows" in submit
+
+
 def test_research_evaluation_is_dependency_driven_and_validation_only():
     root = Path(__file__).resolve().parents[1]
     submit = (root / "scripts/submit_research_evaluations.sh").read_text()

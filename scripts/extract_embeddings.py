@@ -176,14 +176,14 @@ def extract_split(
     return embeddings, labels, ids
 
 
-def validate_artifact(arrays):
+def validate_artifact(arrays, splits=SPLITS):
     """Validate the format and alignment invariants required by score.py."""
 
     frames = np.asarray(arrays.get("num_frames"))
     if frames.shape != () or frames.dtype.kind not in "iu" or int(frames) < 1:
         raise ValueError("num_frames must be a positive scalar integer")
     dimensions = None
-    for split in SPLITS:
+    for split in splits:
         embeddings = np.asarray(arrays[f"X_{split}"])
         labels = np.asarray(arrays[f"y_{split}"])
         ids = np.asarray(arrays[f"ids_{split}"])
@@ -204,10 +204,10 @@ def validate_artifact(arrays):
     return True
 
 
-def save_artifact(output, arrays):
+def save_artifact(output, arrays, splits=SPLITS):
     """Validate and atomically save a compressed NPZ artifact."""
 
-    validate_artifact(arrays)
+    validate_artifact(arrays, splits=splits)
     output = Path(output)
     if output.suffix != ".npz":
         raise ValueError("output path must end in .npz")
@@ -255,6 +255,13 @@ def parse_args():
         choices=("base", "global", "dynamic", "concat", "trajectory_code", "trajectory_concat"),
         default="base",
     )
+    parser.add_argument(
+        "--splits",
+        nargs="+",
+        choices=tuple(SPLITS),
+        default=list(SPLITS),
+        help="dataset splits to extract; use 'train val' during model selection",
+    )
     return parser.parse_args()
 
 
@@ -270,7 +277,8 @@ def main():
     cfg = compose(args.config)
     encoder = load_encoder(args.checkpoint, cfg, device)
     arrays = {"num_frames": np.asarray(int(cfg.dataset.num_frames), dtype=np.int64)}
-    for output_split, data_split in SPLITS.items():
+    selected_splits = {split: SPLITS[split] for split in args.splits}
+    for output_split, data_split in selected_splits.items():
         dataset = build_dataset(args.data, cfg, data_split)
         embeddings, labels, ids = extract_split(
             encoder,
@@ -284,7 +292,7 @@ def main():
         arrays[f"y_{output_split}"] = labels
         arrays[f"ids_{output_split}"] = ids
         print(f"{output_split}: {embeddings.shape}", flush=True)
-    path = save_artifact(args.output, arrays)
+    path = save_artifact(args.output, arrays, splits=selected_splits)
     print(f"saved validated artifact to {path}", flush=True)
 
 

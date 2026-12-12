@@ -54,3 +54,20 @@ Each run has a dependency-driven deterministic extraction job. A CPU-only job
 then evaluates all five artifacts with the protected official scorer in
 validation mode. Test scoring remains reserved for the single frozen final
 artifact.
+
+## Supplementary binary ablations
+
+A secondary matrix was submitted to isolate the hierarchical loss components:
+
+| Ablation | Training job | Extraction job | Status |
+|---|---:|---:|---|
+| Dynamic only `(0,0,1)` | 74455 | 74456 | Training completed; extraction was still in progress at the time of this record. |
+| Local only `(0,1,0)` | 74452 | 74453 | Not completed. Training was cancelled during repeated Burst provisioning attempts, so its dependent extraction could not run. |
+| Local + dynamic `(0,1,1)` | 74457 | 74458 | Not completed. Training was cancelled during repeated Burst provisioning attempts, so its dependent extraction could not run. |
+
+The two cancelled ablations were not rerun because the matched 5,000-update,
+three-seed confirmation of hierarchical SIGReg and VICReg was prioritized under
+the available time and compute budget. They must therefore be described as
+planned but unobserved experiments, not as negative results. No scientific
+conclusion should be drawn about the omitted local-only or local-plus-dynamic
+conditions.

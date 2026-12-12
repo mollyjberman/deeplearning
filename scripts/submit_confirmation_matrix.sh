@@ -74,8 +74,8 @@ for row in "${rows[@]}"; do
       "train.dynamic_coeff=$dynamic_coeff"
       train.dynamic_type=variance
       "train.seed=$seed"
-      train.num_epochs=1
-      +train.steps=5000
+      train.num_epochs=4
+      +train.max_steps=5000
       +train.val_steps=20
       train.batch_size=8
       train.target_global_batch_size=8

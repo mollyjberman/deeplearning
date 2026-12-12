@@ -149,6 +149,14 @@ def test_confirmation_evaluation_is_seed_safe_and_validation_only():
     assert "--split val" in diagnose
 
 
+def test_confirmation_training_uses_an_exact_global_step_budget():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_confirmation_matrix.sh").read_text()
+    assert "train.num_epochs=4" in submit
+    assert "+train.max_steps=5000" in submit
+    assert "+train.steps=5000" not in submit
+
+
 def test_research_evaluation_is_dependency_driven_and_validation_only():
     root = Path(__file__).resolve().parents[1]
     submit = (root / "scripts/submit_research_evaluations.sh").read_text()

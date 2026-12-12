@@ -154,15 +154,28 @@ class Trainer:
         batches_per_epoch = int(
             self.train_cfg.get("steps", len(self.train_loader))
         )
+        if not self.is_iterable_dataset:
+            batches_per_epoch = min(batches_per_epoch, len(self.train_loader))
+        max_steps = self.train_cfg.get("max_steps", None)
+        if max_steps is not None:
+            max_steps = int(max_steps)
+            if max_steps <= 0:
+                raise ValueError("train.max_steps must be positive")
         steps = self.train_cfg.num_epochs * batches_per_epoch
+        if max_steps is not None:
+            steps = min(steps, max_steps)
 
         # Setup cosine LR scheduler with warmup
         if self.train_cfg.get("lr_scheduler", None) == "cosine":
             max_lr = self.train_cfg.get("lr", self.train_cfg.lr)
             min_lr = self.train_cfg.get("min_lr", 1e-6)
+            scheduler_batches_per_epoch = (
+                steps if max_steps is not None else batches_per_epoch
+            )
+            scheduler_num_epochs = 1 if max_steps is not None else self.train_cfg.num_epochs
             _, total_updates, warmup_updates = optimizer_update_counts(
-                batches_per_epoch=batches_per_epoch,
-                num_epochs=self.train_cfg.num_epochs,
+                batches_per_epoch=scheduler_batches_per_epoch,
+                num_epochs=scheduler_num_epochs,
                 grad_accum_steps=grad_accum_steps,
                 warmup_epochs=self.train_cfg.get(
                     "lr_scheduler_warmup_epochs", 0
@@ -284,6 +297,8 @@ class Trainer:
             epochs = range(start_epoch, self.train_cfg.num_epochs)
 
         for epoch in epochs:
+            if max_steps is not None and global_step >= max_steps:
+                break
             if isinstance(loss_fn, torch.nn.Module):
                 loss_fn.train()
             if hasattr(self.train_loader.sampler, "set_epoch"):
@@ -304,6 +319,8 @@ class Trainer:
             optimizer.zero_grad(set_to_none=True)
             last_batch_index = None
             for batch_index, batch in enumerate(self.train_loader):
+                if max_steps is not None and global_step >= max_steps:
+                    break
                 if epoch == start_epoch and batch_index < start_batch:
                     continue
                 last_batch_index = batch_index
@@ -433,6 +450,9 @@ class Trainer:
                             raw_component.state_dict(),
                             out_path / f"{raw_component.__class__.__name__}_{epoch}.pth",
                         )
+
+            if max_steps is not None and global_step >= max_steps:
+                break
 
         save_full_checkpoint(self.train_cfg.num_epochs, 0, "final")
         distprint(f"all checkpoints saved to {out_path}", local_rank=self.rank)

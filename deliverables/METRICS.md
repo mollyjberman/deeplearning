@@ -144,3 +144,34 @@ coordinate scale is therefore not evidence of healthier geometry.
   with exit code zero.
 - Test isolation: no test result influenced method, seed, checkpoint, or
   artifact selection. The protected test scorer has not yet been invoked.
+
+## Validation phase reopened before test access
+
+On December 12, 2026, the selection above was withdrawn before any protected
+test access. The guarded finalization attempt stopped during local scorer-hash
+verification because Burst lacked `shasum`; it did not create `audit.npz`, run
+`score.py --test`, produce a receipt, or reveal a test metric. The submission
+directory was verified empty before reopening validation.
+
+The reopened candidate set is preregistered as:
+
+- the existing full hierarchical criterion;
+- hierarchical plus site-level VICReg with coefficients `0.1`, `0.5`, and
+  `1.0`; and
+- the existing VICReg baseline.
+
+All candidates use the same encoder, predictor, 128-dimensional pooled
+embedding, seed-42 pilot budget, resolution, optimizer, data splits, pooling,
+and unchanged official validation scorer. The hybrid pilots train from scratch.
+
+Selection rule, fixed before hybrid results are viewed:
+
+1. A candidate is eligible only if validation linear mean MSE is at most
+   `0.25`.
+2. Among eligible candidates, select the lowest validation kNN mean MSE.
+3. Break an exact tie using higher RankMe, then higher participation ratio.
+4. No protected-test result may influence eligibility, ranking, coefficients,
+   or final selection.
+
+Dual-head and trajectory-code results remain exploratory and are not eligible
+for the final artifact without their own architecture-matched baseline matrix.

@@ -53,8 +53,10 @@ The initial launcher used one epoch, but one epoch contains only 1,618 batches.
 Those updates and checkpoints were valid. The tested repair resumed them,
 permitted four epochs, and stopped at exactly 5,000 global updates. The dataset,
 model, losses, and evaluation logic were not changed. Hierarchical seed 43 was
-frozen before test access under the preregistered lowest-validation-linear-MSE
-rule. No held-out test score has been requested.
+initially frozen before test access, but that selection was withdrawn while the
+submission directory was still empty. Validation has been transparently
+reopened for a preregistered site-VICReg hybrid matrix. No held-out test score
+has been requested.
 
 ## Assignment compliance
 

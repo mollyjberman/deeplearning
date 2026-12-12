@@ -12,6 +12,7 @@
 | `plot_validation_summary.py` | Rebuild tracked validation figures |
 | `finalize_audit_submission.sh` | Guarded final artifact and one-time test receipt |
 | `submit_confirmation_evaluations.sh` | Seed-safe confirmation extraction, validation scoring, and diagnostics |
+| `submit_site_vicreg_confirmation.sh` | Train and extract the selected Site-VICReg 1.0 method for 5,000 updates on seeds 42–44 |
 
 ## Experiment submission
 

@@ -113,6 +113,15 @@ healthiest centered geometry among research variants, with participation ratio
 hybrid that combines global VICReg with local SIGReg and a transition variance
 floor.
 
+### 5,000-update confirmation
+
+Three matched seeds confirm the probe tradeoff. Hierarchical SIGReg obtains
+linear mean MSE `0.2354 +/- 0.0196`, compared with `0.3706 +/- 0.0072` for
+VICReg. VICReg obtains kNN mean MSE `0.3864 +/- 0.0192`, compared with
+hierarchical `0.5011 +/- 0.0200`. These are means and sample standard deviations
+over seeds 42, 43, and 44; each aggregate MSE is the arithmetic mean of alpha
+and zeta MSE.
+
 ## 5. Collapse diagnostics
 
 Globally pooled validation embeddings reveal different failure modes.
@@ -127,6 +136,14 @@ parameters more linearly accessible without producing the healthiest global
 geometry. Unpooled spatial and transition diagnostics remain necessary before
 making claims about local or dynamic collapse.
 
+The confirmed geometry difference is also consistent. Hierarchical has RankMe
+`2.861 +/- 0.115` and participation ratio `1.072 +/- 0.020`, whereas VICReg has
+RankMe `15.372 +/- 1.433` and participation ratio `2.150 +/- 0.302`. All six
+embeddings have numerical rank 128. Hierarchical regularization therefore makes
+the physical parameters more linearly accessible while concentrating most
+centered variation into a narrow subspace; VICReg distributes information more
+broadly and supports better neighborhood regression.
+
 ## 6. Reliability and reproducibility
 
 Atomic full-state checkpoints contain the encoder, predictor, loss-module
@@ -134,22 +151,31 @@ state, optimizer, scheduler, counters, resolved configuration, source metadata,
 and Python/NumPy/PyTorch/CUDA random states. Slurm jobs request requeue support,
 and deterministic extraction verifies architecture compatibility, finite
 embeddings, unique sample IDs, and the 1024-dimensional limit before an atomic
-NPZ write. Job IDs and preliminary runtimes are listed in `METRICS.md`; final
-confirmation checkpoint hashes, artifact hashes, peak memory, and total compute
-remain to be inserted after method freeze.
+NPZ write. Job IDs, validation receipts, per-seed confirmation results, and
+artifact hashes are recorded in `METRICS.md`. The selected artifact is
+hierarchical seed 43 at exactly 5,000 updates, chosen before protected-test
+access by the preregistered lowest-validation-linear-MSE rule. Its validation
+linear mean MSE is `0.2141`, and its artifact SHA-256 is
+`b1cfc2118308879edd2e84f977de19a56dda35d3a3661643b347df261a7d7aba`.
 
 ## 7. Limitations and conclusion
 
-- Preliminary experiments use one seed and a matched short compute budget.
-- The 160-update screens are warmup-only. Confirmation runs therefore restart
-  from scratch for 5,000 updates with 100 explicit warmup updates rather than
-  resuming scheduler-incompatible pilot checkpoints.
+- Preliminary screens use one seed and a matched short compute budget; the
+  final comparison uses three seeds and 5,000 updates.
+- The 160-update screens are warmup-only. Confirmation used separate matched
+  runs with 100 explicit warmup updates. A launcher initially stopped those
+  runs at one 1,618-update epoch; full-state continuation preserved those valid
+  updates and stopped every run at exactly 5,000 global updates.
 - Coefficients were not exhaustively tuned.
 - Research variants remain exploratory until matched scoring and diagnostics
   complete; they do not retroactively alter the required baseline comparison.
 - Test metrics are reported only after the selection rule is frozen.
 
-TBD: write the final evidence-backed conclusion after validation scoring.
+The confirmed result is a reproducible tradeoff rather than a universal win:
+hierarchical SIGReg improves linear recovery of the physical parameters, while
+VICReg preserves broader geometry and improves kNN regression. This motivates
+future architecture-matched dual-head experiments that preserve a broad global
+subspace alongside a dynamically predictive subspace.
 
 ## Statement of Contributions
 

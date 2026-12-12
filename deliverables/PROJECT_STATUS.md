@@ -41,16 +41,20 @@ innovation, and geometry ablations. They indicate that the dynamic term causes
 most of the hierarchical linear-probe improvement. Local-only and local-plus-
 dynamic runs were not completed and are not treated as negative results.
 
-## Current confirmation
+## Confirmation result
 
-Hierarchical SIGReg and VICReg are being confirmed at seeds 42, 43, and 44 for
-5,000 updates.
+Hierarchical SIGReg and VICReg completed at seeds 42, 43, and 44 for exactly
+5,000 updates. Hierarchical achieves confirmed validation linear mean MSE
+`0.2354 +/- 0.0196`, compared with VICReg `0.3706 +/- 0.0072`. VICReg retains
+the better kNN mean MSE, `0.3864 +/- 0.0192` versus hierarchical
+`0.5011 +/- 0.0200`.
 
 The initial launcher used one epoch, but one epoch contains only 1,618 batches.
-Those updates and checkpoints are valid. The tested repair resumes them, permits
-four epochs, and stops at exactly 5,000 global updates. The dataset, model,
-losses, and evaluation logic were not changed. No held-out test score has been
-requested.
+Those updates and checkpoints were valid. The tested repair resumed them,
+permitted four epochs, and stopped at exactly 5,000 global updates. The dataset,
+model, losses, and evaluation logic were not changed. Hierarchical seed 43 was
+frozen before test access under the preregistered lowest-validation-linear-MSE
+rule. No held-out test score has been requested.
 
 ## Assignment compliance
 
@@ -65,15 +69,14 @@ requested.
 | Separate collapse diagnostics | Completed |
 | Validation-only selection; test reserved until freeze | Satisfied |
 | Checkpoints, requeue, configs, logs, and environment | Implemented |
-| Final `audit.npz`, test receipt, and video | Pending confirmation |
+| Final `audit.npz`, test receipt, and video | Pending finalization |
 
 ## Remaining steps
 
-1. Finish and score the six 5,000-update confirmation runs.
-2. Select and freeze the best validation checkpoint.
-3. Create and validate `audit.npz`.
-4. Run `python score.py --test audit.npz` once and save its receipt.
-5. Insert final metrics into the video/report and submit the required package.
+1. Create `audit.npz` from the frozen hierarchical seed-43 artifact.
+2. Run `python score.py --test audit.npz` once and save its receipt.
+3. Insert the single final test result into the video/report.
+4. Export the four-minute video and submit the required package.
 
 Detailed evidence is in `METRICS.md`, `REPRODUCIBILITY.md`,
 `RESEARCH_VARIANTS.md`, and `/scratch/mjb9467/fall26`.

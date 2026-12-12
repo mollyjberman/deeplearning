@@ -16,9 +16,9 @@
 | Pilot scheduler | 160/160 optimizer updates in warmup |
 
 The pilot scheduler setting makes this a controlled early-training screen, not
-a convergence comparison. Medium confirmation will restart the selected
-proposal and VICReg from scratch at seeds 42, 43, and 44 for 5,000 updates,
-using 100 explicit warmup updates.
+a convergence comparison. Confirmation resumed valid one-epoch checkpoints and
+continued hierarchical SIGReg and VICReg at seeds 42, 43, and 44 to exactly
+5,000 global updates, using 100 explicit warmup updates.
 
 ## Job ledger
 
@@ -96,3 +96,51 @@ embeddings for every required ID, select the method with the lowest official
 validation linear mean MSE. Break an exact tie using validation kNN mean MSE,
 then the stronger label-free collapse diagnostic. Freeze this rule before viewing
 test results, and do not change it in response to test performance.
+
+## Three-seed, 5,000-update confirmation
+
+All six runs reached exactly 5,000 global updates. Embeddings were extracted
+from `checkpoint-000005000.pt` and scored together with the unchanged official
+scorer in validation mode.
+
+| Method | Seed | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Hierarchical | 42 | 0.0567 | 0.4219 | 0.2393 | 0.1773 | 0.7790 | 0.4781 |
+| Hierarchical | 43 | 0.0683 | 0.3599 | **0.2141** | 0.2336 | 0.7947 | 0.5141 |
+| Hierarchical | 44 | 0.0760 | 0.4295 | 0.2527 | 0.2402 | 0.7822 | 0.5112 |
+| VICReg | 42 | 0.1828 | 0.5423 | 0.3625 | 0.2526 | 0.4845 | 0.3685 |
+| VICReg | 43 | 0.2372 | 0.5152 | 0.3762 | 0.3754 | 0.4380 | 0.4067 |
+| VICReg | 44 | 0.1882 | 0.5581 | 0.3732 | 0.2547 | 0.5132 | 0.3840 |
+
+Across seeds, hierarchical linear mean MSE is `0.2354 +/- 0.0196` (sample
+standard deviation), compared with `0.3706 +/- 0.0072` for VICReg. VICReg has
+the better kNN mean MSE: `0.3864 +/- 0.0192`, compared with hierarchical
+`0.5011 +/- 0.0200`. Alpha and zeta are averaged arithmetically to obtain each
+reported mean MSE.
+
+| Method | RankMe | Participation ratio | Mean coordinate std | Condition number |
+|---|---:|---:|---:|---:|
+| Hierarchical, mean +/- SD | 2.861 +/- 0.115 | 1.072 +/- 0.020 | 0.4831 +/- 0.0428 | 30,656 +/- 2,090 |
+| VICReg, mean +/- SD | 15.372 +/- 1.433 | 2.150 +/- 0.302 | 0.0391 +/- 0.0042 | 854 +/- 128 |
+
+Both methods have numerical rank 128. Hierarchical nevertheless concentrates
+centered variation into approximately one dominant direction, while VICReg
+preserves a broader and better-conditioned spectrum. The larger hierarchical
+coordinate scale is therefore not evidence of healthier geometry.
+
+## Frozen validation selection
+
+- Selection timestamp: December 12, 2026, before any protected-test request.
+- Selected method: hierarchical SIGReg.
+- Selected seed: 43.
+- Selected checkpoint: `/scratch/mjb9467/fall26/checkpoints/confirm-hierarchical-s43-74801/checkpoint-000005000.pt`.
+- Selected artifact: `/scratch/mjb9467/fall26/artifacts/confirmation-hierarchical-s43.npz`.
+- Primary validation metric: official linear mean MSE, `0.2141`.
+- Tie-breakers, not needed: validation kNN mean MSE, then the stronger
+  label-free collapse diagnostic.
+- Artifact SHA-256: `b1cfc2118308879edd2e84f977de19a56dda35d3a3661643b347df261a7d7aba`.
+- Validity: the scorer accepted the artifact; embeddings are finite and cover
+  every required ID; its extraction and 5,000-update training jobs completed
+  with exit code zero.
+- Test isolation: no test result influenced method, seed, checkpoint, or
+  artifact selection. The protected test scorer has not yet been invoked.

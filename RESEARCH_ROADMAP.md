@@ -152,11 +152,57 @@ proposes separately regularizing magnitude and direction:
 Cheapest of the three follow-ups and directly motivated by the observed probe
 disagreement.
 
+## 4. Separate global and dynamic projection heads
+
+### Hypothesis
+
+The current results expose a repeatable tradeoff: VICReg preserves healthier
+global geometry, while hierarchical transition regularization makes the
+physical parameters more linearly accessible. Applying both constraints to one
+shared vector may force incompatible geometries into the same coordinates.
+
+Use one shared encoder followed by two projection heads:
+
+- a global head trained with VICReg on pooled representations;
+- a dynamic head trained with hierarchical transition regularization;
+- a concatenated global-plus-dynamic vector for frozen-encoder scoring.
+
+This is the single architecture experiment to prioritize if compute remains
+after the fixed-architecture confirmation runs.
+
+### Controlled initial test
+
+- Keep the encoder, predictor, input resolution, seed, and update budget fixed.
+- Keep the concatenated output dimension at 128 so improvement cannot be
+  attributed only to a larger submitted embedding.
+- Compare equal 64/64 heads against the existing 128-dimensional hierarchical
+  and VICReg representations.
+- Add head-shuffling and single-head scoring controls to determine which head
+  carries alpha, zeta, neighborhood structure, and transition information.
+- Apply stop-gradient and predictor connections exactly as in the corresponding
+  existing objectives; neither head may receive alpha or zeta labels.
+
+### Evaluation and success criterion
+
+Report the unchanged validation linear and kNN MSE for each individual head and
+their concatenation. Also report per-head RankMe, participation ratio,
+coordinate variance, covariance spectrum, and transition effective rank. The
+architecture is successful only if the concatenation preserves the
+hierarchical model's linear advantage while materially approaching VICReg's
+global geometry or kNN performance under matched compute.
+
+### Priority
+
+Highest-priority post-confirmation architecture test because it directly targets
+the observed tradeoff without changing the underlying encoder capacity.
+
 ## Recommended sequence
 
-1. Trajectory physics code.
-2. Motion-routed, multi-timescale hierarchical JEPA.
-3. Structured anisotropic anti-collapse.
+1. Separate global and dynamic projection heads, after fixed-architecture
+   confirmation.
+2. Trajectory physics code.
+3. Motion-routed, multi-timescale hierarchical JEPA.
+4. Structured anisotropic anti-collapse.
 
 Each experiment should use validation-only selection, matched compute, the
 unchanged official scorer, label-free collapse diagnostics, and a single final

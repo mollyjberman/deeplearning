@@ -1,8 +1,10 @@
 # Highest-priority encoder and predictor experiments
 
-These are proposed follow-up experiments, not completed results. Any architecture
-change must be compared with hierarchical SIGReg and VICReg using the same new
-architecture, seed, update budget, pooling, and validation scorer.
+This document began as a proposal. The dual-head and trajectory-code pilots are
+now completed exploratory results; the flow-routed predictor remains proposed.
+Any architecture change promoted beyond a pilot must be compared with
+hierarchical SIGReg and VICReg using the same new architecture, seed, update
+budget, pooling, and validation scorer.
 
 ## 1. Separate global and dynamic projection heads
 
@@ -24,6 +26,13 @@ Compare against matched single-head VICReg and hierarchical controls.
 **Success:** Preserve hierarchical linear MSE while moving kNN and effective
 rank toward VICReg. This is the highest-priority architecture experiment.
 
+**Observed pilot outcome:** Not successful. The global, dynamic, and
+concatenated views all had poor effective rank, and the concatenation did not
+retain the hierarchical model's linear advantage. Because the pilot failed its
+promotion criterion, the full architecture-matched control matrix was not run;
+this remains an exploratory negative result rather than a definitive causal
+architecture comparison.
+
 ## 2. Trajectory-level physics code
 
 **Why:** Alpha and zeta remain constant throughout a simulation trajectory.
@@ -44,6 +53,12 @@ multi-horizon latent prediction on this code. The code receives no labels.
 **Success:** Improve both alpha and zeta validation MSE without reducing
 prediction quality or collapsing the code. This is the experiment most directly
 aligned with identifying persistent physical parameters.
+
+**Observed controlled outcome:** Not successful. All nine correct, shuffled,
+and no-code base/code/concatenation cells completed. Correct conditioning did
+not consistently beat shuffled or no-code controls, so there is no convincing
+evidence that the code isolated persistent physics rather than incidental
+trajectory information.
 
 ## 3. Flow-routed multi-timescale predictor
 
@@ -74,5 +89,6 @@ physics-specific experiment, but also the most invasive.
 2. Trajectory physics code: strongest chance of isolating persistent alpha/zeta.
 3. Flow-routed multi-timescale predictor: highest novelty, highest implementation risk.
 
-Begin with matched 160-update pilots. Promote only a clearly promising variant
-to 5,000 updates and three seeds. Do not use held-out test results for selection.
+This was the historical ordering used for the completed pilots. Promote only a
+clearly promising variant to 5,000 updates and three seeds. Do not use held-out
+test results for selection.

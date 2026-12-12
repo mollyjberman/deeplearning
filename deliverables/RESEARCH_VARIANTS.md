@@ -61,13 +61,48 @@ A secondary matrix was submitted to isolate the hierarchical loss components:
 
 | Ablation | Training job | Extraction job | Status |
 |---|---:|---:|---|
-| Dynamic only `(0,0,1)` | 74455 | 74456 | Training completed; extraction was still in progress at the time of this record. |
-| Local only `(0,1,0)` | 74452 | 74453 | Not completed. Training was cancelled during repeated Burst provisioning attempts, so its dependent extraction could not run. |
-| Local + dynamic `(0,1,1)` | 74457 | 74458 | Not completed. Training was cancelled during repeated Burst provisioning attempts, so its dependent extraction could not run. |
+| Dynamic only `(0,0,1)` | 74455 | 74456 | Completed; validation linear/kNN MSE `0.2791/0.4630`. |
+| Local only `(0,1,0)` | 75228 | 75229 | Completed rerun; validation linear/kNN MSE `0.3249/0.4594`. |
+| Local + dynamic `(0,1,1)` | 75230 | 75231 | Completed rerun; validation linear/kNN MSE `0.2427/0.4728`. |
 
-The two cancelled ablations were not rerun because the matched 5,000-update,
-three-seed confirmation of hierarchical SIGReg and VICReg was prioritized under
-the available time and compute budget. They must therefore be described as
-planned but unobserved experiments, not as negative results. No scientific
-conclusion should be drawn about the omitted local-only or local-plus-dynamic
-conditions.
+Together with the previously completed cells, these reruns complete the useful
+global/local/dynamic factorial comparison. The dynamic term supplies most of
+the linear-probe improvement, while global and local terms complement it in the
+full objective.
+
+## Proposed Site-VICReg tradeoff follow-ups
+
+These are preregistered possibilities, not completed results. They should be
+run only if the ongoing 5,000-update, three-seed confirmation of Site-VICReg
+`1.0` fails to reproduce its short-pilot tradeoff. If that confirmation is
+consistent, further tuning would add validation-selection risk without a clear
+scientific need.
+
+The compact 160-update follow-up matrix is:
+
+| Candidate | Global | Local | Dynamic | Site coefficient | Site covariance weight | Site samples |
+|---|---:|---:|---:|---:|---:|---:|
+| Stronger Site-VICReg A | 1.0 | 1.0 | 1.0 | 1.5 | 2 | 256 |
+| Stronger Site-VICReg B | 1.0 | 1.0 | 1.0 | 2.0 | 2 | 256 |
+| Stronger decorrelation | 1.0 | 1.0 | 1.0 | 1.0 | 4 | 256 |
+| Dynamic-heavy hybrid | 0.5 | 0.5 | 1.0 | 1.0 | 2 | 256 |
+
+Increasing the site coefficient tests whether the monotonic pilot improvement
+from `0.1` to `1.0` continues. Increasing only the covariance weight targets
+the still-high off-diagonal covariance ratio. Reducing global and local SIGReg
+tests whether the dynamic term can preserve the linearly accessible physical
+signal while Site-VICReg supplies healthier geometry. Increasing the sampled
+sites from 256 to 512 is a lower-priority stability experiment because the
+sites still come from only eight batch examples and are therefore correlated.
+
+Before observing this matrix, the promotion rule is fixed as follows:
+
+1. require aggregate validation linear MSE at or below `0.27`;
+2. among eligible candidates, select the lowest aggregate validation kNN MSE;
+3. break a practical tie using higher RankMe, then participation ratio; and
+4. promote at most one candidate to 5,000 updates and seeds 42--44.
+
+More invasive possibilities--multi-scale site regularization, longer context,
+multi-horizon prediction, an EMA target encoder, and flow-routed prediction--
+remain future work. Each would require architecture-matched VICReg and
+hierarchical controls and should not be introduced after final model freeze.

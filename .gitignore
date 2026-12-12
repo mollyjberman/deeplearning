@@ -1,6 +1,9 @@
 wandb/
 __pycache__/
 */__pycache__/
+.pytest_cache/
+*.py[cod]
+.DS_Store
 slurm-*.out
 */slurm-*.out
 *.gif

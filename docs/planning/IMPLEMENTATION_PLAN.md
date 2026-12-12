@@ -2,7 +2,13 @@
 
 ## Active-Matter JEPA Anti-Collapse Project
 
-This document turns `BEST_POSSIBLE_ASSIGNMENT_PLAN.md` into an ordered engineering plan for the current repository. It describes what to build and verify before expensive NYU Burst runs. It does not authorize using labels during representation learning or changing the fixed data, splits, or official evaluation.
+This document turns
+[`BEST_POSSIBLE_ASSIGNMENT_PLAN.md`](BEST_POSSIBLE_ASSIGNMENT_PLAN.md) into an
+ordered engineering plan for the current repository. It describes what to
+build and verify before expensive NYU Burst runs. It does not authorize using
+labels during representation learning or changing the fixed data, splits, or
+official evaluation. It is retained as planning history; active status is
+tracked in `deliverables/` and the runtime manifests.
 
 ## 1. Target implementation
 

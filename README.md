@@ -1,80 +1,82 @@
-This is the official code repository for the paper [Representation Learning for Spatiotemporal Physical Systems](https://arxiv.org/abs/2603.13227).
+# Active-Matter JEPA Anti-Collapse Project
 
-## Installation
+This repository studies label-free anti-collapse objectives for a
+Joint-Embedding Predictive Architecture (JEPA) trained on The Well
+`active_matter` dataset. The encoder never receives the physical parameters
+alpha or zeta during representation learning. Frozen embeddings are evaluated
+with the protected course `score.py` using linear and k-nearest-neighbor
+regression.
 
-**Requirements:** Python 3.10+, PyTorch 2.0+ with CUDA.
+## Current research question
 
-Clone the repository and install dependencies:
+Can global, local, and transition-aware regularization preserve physically
+useful active-matter information better than prediction-only, VICReg, and
+SIGReg baselines under a matched architecture and compute budget?
 
-```bash
-git clone https://github.com/your-org/physics_jepa_public
-cd physics_jepa_public
-pip install torch torchvision einops omegaconf wandb tqdm h5py psutil scikit-learn timm the-well
-pip install -e .
-```
+The current short-run evidence shows a tradeoff: hierarchical regularization
+gives the best validation linear-probe MSE, while VICReg preserves healthier
+pooled geometry and better kNN performance. These are warmup-only screening
+runs; longer multi-seed confirmation remains the basis for final selection.
 
-### Environment setup
+## Repository map
 
-Edit `scripts/env_setup.sh` to activate your virtual environment and set the path to [The Well](https://github.com/PolymathicAI/the_well) datasets. This file is sourced automatically by all scripts. The `THE_WELL_DATA_DIR` variable is required by all training and finetuning scripts that use The Well data.
-
-## Training
-
-### 1. JEPA pretraining
-
-Pretrain a convolutional JEPA encoder on a physics dataset using the scripts in `scripts/<dataset>/`:
-
-| Dataset | Script |
+| Path | Purpose |
 |---|---|
-| Shear flow | `scripts/shear_flow/run_train_jepa.sh` |
-| Rayleigh-Bénard | `scripts/rayleigh_benard/run_train_jepa.sh` |
-| Active matter | `scripts/active_matter/run_train_jepa.sh` |
+| `physics_jepa/` | Models, training, checkpointing, diagnostics, and losses |
+| `configs/` | Dataset/model configuration and controlled experiment plans |
+| `jobs/` | Slurm entry points for training, extraction, scoring, and diagnostics |
+| `scripts/` | Submission, validation, plotting, and packaging utilities |
+| `tests/` | Unit, integration, contract, and pipeline tests |
+| `deliverables/` | Active report, video, metrics, and submission documents |
+| `docs/` | Planning, mathematical, operational, and archived notes |
+| `RESEARCH_ROADMAP.md` | Prioritized post-confirmation research ideas |
+| `ENV.md` | Authoritative environment and execution record |
+| `score.py` | Protected official validation/test scorer; do not modify |
 
-Config fields `out_path` and `cache_path` control where checkpoints and dataset caches are written. Key training hyperparameters (learning rate, number of epochs, noise level, etc.) are set in the `train:` block of the corresponding config. Config fields can be overridden from the command line by passing `key=value` arguments to the script, e.g.:
+Start with [docs/README.md](docs/README.md) for document status and
+[deliverables/README.md](deliverables/README.md) for submission materials.
 
-```bash
-scripts/shear_flow/run_train_jepa.sh train.num_epochs=10 train.lr=5e-4
-```
+## Local verification
 
-### 2. VideoMAE finetuning (baseline)
-
-Fine-tune a pretrained [VideoMAE](https://github.com/MCG-NJU/VideoMAE) backbone for physical parameter estimation. Set the `CHECKPOINT_PATH` environment variable to the pretrained VideoMAE checkpoint and run the appropriate script:
-
-| Dataset | Script |
-|---|---|
-| Shear flow | `scripts/shear_flow/run_finetune_videomae.sh` |
-| Rayleigh-Bénard | `scripts/rayleigh_benard/run_finetune_videomae.sh` |
-| Active matter | `scripts/active_matter/run_finetune_videomae.sh` |
-
-### 3. JEPA finetuning (parameter estimation)
-
-Fine-tune a pretrained JEPA encoder for physical parameter estimation. Set `CHECKPOINT_PATH` to a saved encoder checkpoint and run the appropriate script:
-
-| Dataset | Script |
-|---|---|
-| Shear flow | `scripts/shear_flow/run_finetune_jepa.sh` |
-| Rayleigh-Bénard | `scripts/rayleigh_benard/run_finetune_jepa.sh` |
-| Active matter | `scripts/active_matter/run_finetune_jepa.sh` |
-
-The same configs used for pretraining are reused here; the `ft:` block controls finetuning hyperparameters. A multi-GPU variant is available at `scripts/shear_flow/run_finetune_jepa_ddp.sh`.
-
-## Baselines
-
-### 4. DISCO finetuning
-
-[DISCO](https://arxiv.org/abs/2401.09246) is a latent-space parameter estimation baseline. It operates on precomputed DISCO latent representations rather than raw data. Pass the path to a directory of DISCO inference outputs as the first argument:
+From the repository root:
 
 ```bash
-scripts/run_finetune_disco.sh /path/to/disco_inference_shear_flow
+python -m pytest -q
+python scripts/local_preflight.py --device auto --steps 2
 ```
 
-The data directory name must match one of the dataset keys in `physics_jepa/baselines/disco.py` (e.g. `disco_inference_shear_flow`, `disco_inference_rayleigh_benard`, `disco_inference_active_matter`).
+The preflight uses synthetic data and validates the software path only. It is
+not scientific evidence and does not replace an A100 smoke run.
 
-### 5. MPP finetuning
+## NYU Burst workflow
 
-Fine-tune a pretrained [MPP](https://github.com/PolymathicAI/multiple_physics_pretraining) (Multiple Physics Pretraining) model for physical parameter estimation. Pass the dataset name and path to a pretrained MPP checkpoint:
+Open an Open OnDemand terminal, then run:
 
 ```bash
-scripts/run_mpp_param_estimation.sh shear_flow /path/to/MPP_AViT_Ti
+cd /scratch/mjb9467/project
+source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
+conda activate project
+source /scratch/mjb9467/env.sh
+
+./scripts/ood_update.sh
+./scripts/training_status.sh
 ```
 
-`--dataset_name` should match the corresponding dataset directory name in `THE_WELL_DATA_DIR`. The checkpoint save directory can be controlled via the `CHECKPOINT_DIR` environment variable (defaults to `./checkpoints`).
+See [docs/reference/NYU_PIPELINE.md](docs/reference/NYU_PIPELINE.md) for the
+complete workflow. Training, extraction, and scoring belong in Slurm jobs;
+large checkpoints, embeddings, datasets, and logs remain under
+`/scratch/mjb9467/fall26` and are not committed.
+
+## Scientific safeguards
+
+- Never use alpha or zeta in representation training.
+- Keep the official train/validation/test splits fixed.
+- Select methods and checkpoints using validation only.
+- Run held-out test scoring only after the method is frozen.
+- Keep exported embeddings at or below 1024 dimensions.
+- Preserve prediction-only, VICReg, and SIGReg baselines.
+- Rerun all baselines if the core encoder or predictor changes.
+- Report probe performance and label-free collapse diagnostics separately.
+
+The frozen baseline record is in
+[docs/reference/BASELINE_MANIFEST.md](docs/reference/BASELINE_MANIFEST.md).

@@ -1,6 +1,6 @@
 # Final submission checklist
 
-## Brightspace deadline — December 12, 11:59 PM
+## Brightspace deadline — December 13, 11:59 PM
 
 - [ ] Four-minute individual video is exported and plays correctly.
 - [ ] Final selected artifact is named exactly `audit.npz`.

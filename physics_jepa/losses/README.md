@@ -29,7 +29,8 @@ The integral uses the normalized standard-Gaussian weight
 `exp(-t^2/2) / sqrt(2*pi)`. It intentionally omits the classical hypothesis
 test's sample-count multiplier so the training penalty does not change scale
 solely because different hierarchy levels contain different numbers of sites.
-See `MATH_AUDIT.md` for the fixed conventions.
+See [`docs/reference/MATH_AUDIT.md`](../../docs/reference/MATH_AUDIT.md) for
+the fixed conventions.
 
 The corrected objective is:
 

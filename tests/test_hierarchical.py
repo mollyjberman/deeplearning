@@ -325,3 +325,20 @@ def test_hierarchical_loss_runs_on_cuda_with_finite_gradients():
     assert torch.isfinite(loss)
     for value in (prediction, target, context):
         assert value.grad is not None and torch.isfinite(value.grad).all()
+
+
+def test_site_vicreg_hybrid_reports_geometry_terms_and_backpropagates():
+    loss_fn = build_jepa_loss(
+        "hierarchical_site_vicreg",
+        sim_coeff=2, global_coeff=1, local_coeff=1, dynamic_coeff=1,
+        site_vicreg_coeff=0.5, std_coeff=1, cov_coeff=1,
+        num_slices=8, num_local_samples=16, num_dynamic_samples=16,
+        sigreg_slice_chunk_size=4,
+    )
+    prediction, target, context = make_latents(requires_grad=True)
+    metrics = loss_fn(prediction, target, context=context)
+    metrics["loss"].backward()
+    assert prediction.grad is not None
+    assert metrics["site_vicreg_loss"] > 0
+    assert "site_vicreg_std_loss" in metrics
+    assert "site_vicreg_cov_loss" in metrics

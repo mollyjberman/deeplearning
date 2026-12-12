@@ -19,6 +19,7 @@ SUPPORTED_LOSSES = (
     "sigreg",
     "hierarchical_sigreg",
     "hierarchical_hybrid",
+    "hierarchical_site_vicreg",
     "slow_fast_svreg",
     "flow_aligned",
     "difference_innovation",
@@ -54,6 +55,7 @@ def build_jepa_loss(
     flow_scale=1.0,
     velocity_start_channel=1,
     innovation_coeff=1.0,
+    site_vicreg_coeff=0.0,
 ):
     """Build one explicit JEPA loss wrapper.
 
@@ -95,7 +97,7 @@ def build_jepa_loss(
             slice_chunk_size=sigreg_slice_chunk_size,
             base_seed=sigreg_seed,
         )
-    if name in {"hierarchical_sigreg", "hierarchical_hybrid"}:
+    if name in {"hierarchical_sigreg", "hierarchical_hybrid", "hierarchical_site_vicreg"}:
         return HierarchicalSIGRegLoss(
             sim_coeff=sim_coeff,
             global_coeff=global_coeff,
@@ -115,6 +117,11 @@ def build_jepa_loss(
             variance_gamma=dynamic_variance_gamma,
             eps=sigreg_eps,
             base_seed=sigreg_seed,
+            site_vicreg_coeff=(
+                site_vicreg_coeff if name == "hierarchical_site_vicreg" else 0.0
+            ),
+            site_vicreg_std_coeff=std_coeff,
+            site_vicreg_cov_coeff=cov_coeff,
         )
     if name == "slow_fast_svreg":
         return SlowFastSVRegLoss(

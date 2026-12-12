@@ -39,6 +39,9 @@ class HierarchicalSIGRegLoss(nn.Module):
         variance_gamma=1.0,
         eps=1e-4,
         base_seed=0,
+        site_vicreg_coeff=0.0,
+        site_vicreg_std_coeff=40.0,
+        site_vicreg_cov_coeff=2.0,
     ):
         super().__init__()
         if dynamic_type not in self.SUPPORTED_DYNAMIC_TYPES:
@@ -80,6 +83,11 @@ class HierarchicalSIGRegLoss(nn.Module):
         self.variance_gamma = float(variance_gamma)
         self.eps = float(eps)
         self.base_seed = int(base_seed)
+        self.site_vicreg_coeff = float(site_vicreg_coeff)
+        self.site_vicreg_std_coeff = float(site_vicreg_std_coeff)
+        self.site_vicreg_cov_coeff = float(site_vicreg_cov_coeff)
+        if self.site_vicreg_coeff < 0:
+            raise ValueError("site_vicreg_coeff must be nonnegative")
 
         sigreg_kwargs = {
             "sim_coeff": 0.0,
@@ -157,6 +165,22 @@ class HierarchicalSIGRegLoss(nn.Module):
             target_sites[indices],
         )
 
+    def _site_vicreg(self, prediction, target):
+        prediction_sites = self._flatten_sites(prediction)
+        target_sites = self._flatten_sites(target)
+        indices = self._sample_indices(
+            prediction_sites.shape[0], self.num_local_samples,
+            prediction_sites.device, seed_offset=60_000,
+        )
+        return vicreg_loss(
+            prediction_sites[indices], target_sites[indices],
+            sim_coeff=0.0,
+            std_coeff=self.site_vicreg_std_coeff,
+            cov_coeff=self.site_vicreg_cov_coeff,
+            num_groups=1,
+            fp32_stats=True,
+        )
+
     def _transition_samples(self, prediction, target, context):
         prediction_delta = self._flatten_sites(prediction - context)
         target_delta = self._flatten_sites(target - context)
@@ -189,6 +213,7 @@ class HierarchicalSIGRegLoss(nn.Module):
         global_loss = zero
         local_loss = zero
         dynamic_loss = zero
+        site_vicreg_loss = zero
         metrics = {}
 
         if self.global_coeff > 0:
@@ -252,15 +277,28 @@ class HierarchicalSIGRegLoss(nn.Module):
                     dynamic_target_loss=dynamic_target,
                 )
 
+        if self.site_vicreg_coeff > 0:
+            site_values = self._site_vicreg(prediction, target)
+            site_vicreg_loss = site_values[0]
+            metrics.update(
+                site_vicreg_std_loss=site_values[2],
+                site_vicreg_cov_loss=site_values[3],
+            )
+
         # Keep evaluation observational so validation cadence cannot change
         # the site samples used by later training updates.
-        if self.training and (self.local_coeff > 0 or self.dynamic_coeff > 0):
+        if self.training and (
+            self.local_coeff > 0
+            or self.dynamic_coeff > 0
+            or self.site_vicreg_coeff > 0
+        ):
             self.sampling_step.add_(1)
 
         anticollapse_loss = (
             self.global_coeff * global_loss
             + self.local_coeff * local_loss
             + self.dynamic_coeff * dynamic_loss
+            + self.site_vicreg_coeff * site_vicreg_loss
         )
         total_loss = self.sim_coeff * prediction_loss + anticollapse_loss
 
@@ -271,5 +309,6 @@ class HierarchicalSIGRegLoss(nn.Module):
             "global_loss": global_loss,
             "local_loss": local_loss,
             "dynamic_loss": dynamic_loss,
+            "site_vicreg_loss": site_vicreg_loss,
             **metrics,
         }

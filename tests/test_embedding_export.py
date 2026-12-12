@@ -108,3 +108,40 @@ def test_dual_head_export_views_are_explicit(tmp_path, monkeypatch):
     )
     assert global_values.shape == (7, 1)
     assert concat_values.shape == (7, 2)
+
+
+def test_load_encoder_uses_checkpoint_to_reconstruct_dual_heads(tmp_path):
+    from physics_jepa.utils.model_utils import DualHeadConvEncoder
+
+    encoder = DualHeadConvEncoder(
+        dims=[4, 8, 16, 32], num_res_blocks=[1, 1, 1, 1],
+        num_frames=4, in_chans=2, head_dim=7
+    )
+    checkpoint = tmp_path / "dual.pt"
+    torch.save(
+        {
+            "components": [encoder.state_dict()],
+            "config": {
+                "model": {
+                    "loss": "dual_head", "dims": [4, 8, 16, 32],
+                    "num_res_blocks": [1, 1, 1, 1],
+                },
+                "dataset": {"num_frames": 4},
+                "train": {"dual_head_dim": 7},
+            },
+        },
+        checkpoint,
+    )
+    # The static extraction config defaults to VICReg; checkpoint metadata must win.
+    class Config(dict):
+        __getattr__ = dict.__getitem__
+
+    cfg = Config(
+        model=Config(loss="vicreg", dims=[4, 8, 16, 32],
+                     num_res_blocks=[1, 1, 1, 1]),
+        dataset=Config(num_frames=4, num_chans=2),
+        train=Config(fields=None, dual_head_dim=64),
+    )
+    restored = extract_embeddings.load_encoder(checkpoint, cfg, torch.device("cpu"))
+    assert isinstance(restored, DualHeadConvEncoder)
+    assert restored.head_dim == 7

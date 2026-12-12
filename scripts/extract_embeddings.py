@@ -27,6 +27,10 @@ def load_encoder(checkpoint_path, cfg, device):
 
     from physics_jepa.utils.model_utils import ConvEncoder, DualHeadConvEncoder
 
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    saved = checkpoint.get("config", {}) if isinstance(checkpoint, dict) else {}
+    saved_model = saved.get("model", {})
+    saved_train = saved.get("train", {})
     in_channels = (
         len(cfg.train.fields)
         if cfg.train.get("fields", None) is not None
@@ -34,7 +38,7 @@ def load_encoder(checkpoint_path, cfg, device):
     )
     encoder_class = (
         DualHeadConvEncoder
-        if cfg.model.get("loss", "vicreg") == "dual_head"
+        if saved_model.get("loss", cfg.model.get("loss", "vicreg")) == "dual_head"
         else ConvEncoder
     )
     encoder_kwargs = dict(
@@ -44,14 +48,13 @@ def load_encoder(checkpoint_path, cfg, device):
         in_chans=in_channels,
     )
     if encoder_class is DualHeadConvEncoder:
-        encoder_kwargs["head_dim"] = int(cfg.train.get("dual_head_dim", 64))
+        encoder_kwargs["head_dim"] = int(
+            saved_train.get("dual_head_dim", cfg.train.get("dual_head_dim", 64))
+        )
     encoder = encoder_class(**encoder_kwargs)
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     if isinstance(checkpoint, dict) and "components" in checkpoint:
         if not checkpoint["components"]:
             raise ValueError("full checkpoint contains no model components")
-        saved = checkpoint.get("config", {})
-        saved_model = saved.get("model", {})
         saved_dataset = saved.get("dataset", {})
         expected = {
             "dims": list(cfg.model.dims),

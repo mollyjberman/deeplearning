@@ -29,7 +29,7 @@ if [[ "${#artifacts[@]}" -ne 5 ]]; then
   exit 1
 fi
 
-python score.py "${artifacts[@]}" \
+python scripts/score_validation_only.py "${artifacts[@]}" \
   --data "$THE_WELL_DATA_DIR/active_matter" | \
   tee "$RUNTIME_DIR/short-validation-scores.txt"
 

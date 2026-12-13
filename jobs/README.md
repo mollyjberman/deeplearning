@@ -20,3 +20,54 @@ All jobs use the course Slurm account and request requeue support. Training and
 extraction logs are written under `/scratch/mjb9467/fall26/logs`. Test scoring
 is intentionally absent from ordinary evaluation jobs and is reserved for the
 guarded finalization workflow.
+
+## Usage
+
+Activate the project environment before submitting jobs:
+
+```bash
+cd /scratch/mjb9467/project
+source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
+conda activate project
+source /scratch/mjb9467/env.sh
+```
+
+Submit one training job with explicit Hydra overrides:
+
+```bash
+sbatch --job-name=RUN_NAME jobs/train.slurm \
+  model.loss=LOSS_NAME train.run_name=RUN_NAME train.seed=42
+```
+
+For the exact confirmed method, prefer
+`bash scripts/submit_site_vicreg_confirmation.sh` instead of reconstructing
+the override list manually.
+
+Submit dependency-driven GPU extraction for train and validation only:
+
+```bash
+sbatch --dependency=afterok:TRAIN_JOB_ID \
+  jobs/extract_embeddings.slurm \
+  METHOD TRAIN_JOB_ID TRAIN_JOB_NAME PREFIX SEED [EMBEDDING_VIEW]
+```
+
+Run the CPU post-hoc trajectory sensitivity analysis after its nine required
+confirmation artifacts exist:
+
+```bash
+sbatch --job-name=posthoc-trajectory-sensitivity \
+  jobs/trajectory_grouped_sensitivity.slurm
+```
+
+Monitor a submitted job and its logs with:
+
+```bash
+sacct -X -j JOB_ID \
+  --format=JobID,JobName%40,State,ExitCode,Elapsed,Restarts,NodeList
+tail -40 /scratch/mjb9467/fall26/logs/JOB_NAME-JOB_ID.err
+```
+
+`extract_embeddings.slurm` explicitly passes `--splits train val`. Only
+`extract_frozen_artifact.slurm` can request all three splits, and that guarded
+path is retained for provenance: the protected test has already been scored
+once and must not be reopened.

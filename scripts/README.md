@@ -1,5 +1,35 @@
 # Script entry points
 
+## Before running scripts
+
+From the NYU checkout, activate the recorded environment and dataset path:
+
+```bash
+cd /scratch/mjb9467/project
+source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
+conda activate project
+source /scratch/mjb9467/env.sh
+```
+
+For a local software check that does not require The Well data:
+
+```bash
+python -m pytest -q
+python scripts/local_preflight.py --device auto --steps 2
+```
+
+The confirmed three-seed Site-VICReg launcher is:
+
+```bash
+bash scripts/submit_site_vicreg_confirmation.sh
+```
+
+It is for a clean runtime only and refuses to overwrite its existing manifest.
+Ordinary extraction must use only `train` and `val`; score those artifacts with
+`scripts/score_validation_only.py`. The protected test has already been run
+once, so `finalize_audit_submission.sh` is retained only as an audit record and
+must not be rerun.
+
 ## Routine workflow
 
 | Script | Purpose |
@@ -25,6 +55,31 @@
 | `calibrate_frozen_predictor.py` | Train only a frozen encoder's predictor and verify encoder integrity |
 | `submit_predictor_calibration.sh` | Run matched seed-44 predictor calibration and before/after clean audits |
 | `submit_frozen_artifact.sh` | Submit the single guarded full-split export after validation closes |
+
+## Common validation commands
+
+Score an existing train/validation-only artifact:
+
+```bash
+python scripts/score_validation_only.py ARTIFACT.npz \
+  --data "$THE_WELL_DATA_DIR/active_matter"
+```
+
+Run the fixed post-hoc trajectory analysis after all nine confirmation
+artifacts exist:
+
+```bash
+JOB_ID=$(sbatch --parsable \
+  --job-name=posthoc-trajectory-sensitivity \
+  jobs/trajectory_grouped_sensitivity.slurm)
+JOB_ID=${JOB_ID%%;*}
+
+sacct -X -j "$JOB_ID" \
+  --format=JobID,JobName%40,State,ExitCode,Elapsed,Restarts,NodeList
+```
+
+The reports are written beneath
+`/scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity.*`.
 
 ## Experiment submission
 

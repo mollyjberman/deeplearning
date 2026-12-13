@@ -63,7 +63,7 @@ def test_short_evaluation_is_validation_only_and_dependency_driven():
     assert "latest_valid_checkpoint" in extract
     assert "--device cuda" in extract
     assert 'export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"' in extract
-    assert "python score.py" in score
+    assert "python scripts/score_validation_only.py" in score
     assert "--test" not in score
 
 
@@ -72,6 +72,17 @@ def test_extraction_names_artifacts_by_explicit_seed():
     extract = (root / "jobs/extract_embeddings.slurm").read_text()
     assert "SEED=${5:-42}" in extract
     assert '${PREFIX}-${METHOD}-s${SEED}.npz' in extract
+
+
+def test_generic_extraction_never_opens_the_test_split():
+    root = Path(__file__).resolve().parents[1]
+    extract = (root / "jobs/extract_embeddings.slurm").read_text()
+    extractor = (root / "scripts/extract_embeddings.py").read_text()
+    frozen_extract = (root / "jobs/extract_frozen_artifact.slurm").read_text()
+    assert "--splits train val" in extract
+    assert "--splits train val test" not in extract
+    assert 'default=["train", "val"]' in extractor
+    assert "--splits train val test" in frozen_extract
 
 
 def test_every_slurm_job_requests_requeue():
@@ -123,7 +134,7 @@ def test_geometry_ablation_evaluation_is_complete_and_validation_only():
     assert submit.count('--dependency="afterok:$dependency"') == 2
     assert "Expected six geometry ablation rows" in submit
     assert "Expected six geometry ablation artifacts" in score
-    assert "python score.py" in score
+    assert "python scripts/score_validation_only.py" in score
     assert "--test" not in score
     assert "scripts/compute_diagnostics.py" in diagnose
     assert "--split val" in diagnose
@@ -143,7 +154,7 @@ def test_confirmation_evaluation_is_seed_safe_and_validation_only():
     assert "Expected six confirmation rows" in submit
     assert submit.count('--dependency="afterok:$dependency"') == 2
     assert "SEED=${5:-42}" in extract
-    assert "python score.py" in score
+    assert "python scripts/score_validation_only.py" in score
     assert "--test" not in score
     assert "confirmation-${method}-s${seed}-val.json" in diagnose
     assert "--split val" in diagnose
@@ -155,6 +166,13 @@ def test_confirmation_training_uses_an_exact_global_step_budget():
     assert "train.num_epochs=4" in submit
     assert "+train.max_steps=5000" in submit
     assert "+train.steps=5000" not in submit
+
+
+def test_site_vicreg_confirmation_uses_validation_only_extraction():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_site_vicreg_confirmation.sh").read_text()
+    assert "jobs/extract_validation_embeddings.slurm" in submit
+    assert "jobs/extract_embeddings.slurm" not in submit
 
 
 def test_confirmation_continuations_resume_without_overwriting_source_runs():
@@ -175,7 +193,7 @@ def test_research_evaluation_is_dependency_driven_and_validation_only():
     assert '--dependency="afterok:$dependency"' in submit
     assert "PREFIX=${4:-short}" in extract
     assert "research-*-s42.npz" in score
-    assert "python score.py" in score
+    assert "python scripts/score_validation_only.py" in score
     assert "--test" not in score
 
 

@@ -60,6 +60,7 @@ python scripts/extract_embeddings.py \
   --batch-size 16 \
   --num-workers 8 \
   --device cuda \
-  --embedding-view "$EMBEDDING_VIEW"
+  --embedding-view "$EMBEDDING_VIEW" \
+  --splits train val
 
 sha256sum "$CHECKPOINT" "$OUTPUT"

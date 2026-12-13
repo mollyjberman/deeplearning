@@ -1,71 +1,77 @@
-# Active-Matter JEPA Anti-Collapse Project
+# Active-Matter JEPA with Site-VICReg
 
 This repository studies label-free anti-collapse objectives for a
-Joint-Embedding Predictive Architecture (JEPA) trained on The Well
-`active_matter` dataset. The encoder never receives the physical parameters
-alpha or zeta during representation learning. Frozen embeddings are evaluated
-with the protected course `score.py` using linear and k-nearest-neighbor
-regression.
+Joint-Embedding Predictive Architecture (JEPA) trained from scratch on The
+Well `active_matter` dataset. The encoder never receives the physical
+parameters alpha or zeta during representation learning. Frozen embeddings are
+evaluated afterward with the protected course probe protocol.
 
-## Research question and current result
+The confirmed method is **Site-VICReg**: a multiscale JEPA objective that
+combines prediction, global and local SIGReg, transition variance, and
+site-level VICReg variance/covariance. Its exact tensor operations,
+coefficients, gradient paths, and resolved training settings are documented in
+[deliverables/METHOD_DEFINITION.md](deliverables/METHOD_DEFINITION.md).
 
-Can global, local, transition-aware, and site-level regularization preserve
-physically useful active-matter information better than prediction-only,
-VICReg, and SIGReg baselines under a matched architecture and compute budget?
+## Result at a glance
 
-The completed 5,000-update confirmation uses seeds 42--44. Site-VICReg is the
-strongest frozen representation on validation: linear mean MSE is
-`0.2328 +/- 0.0195` and kNN mean MSE is `0.2507 +/- 0.0234`, compared with
-VICReg's `0.3706 +/- 0.0072` and `0.3864 +/- 0.0192`. It also has substantially
-healthier pooled geometry than hierarchical SIGReg. Site-VICReg's raw latent
-prediction MSE is higher on independently noise-augmented validation windows;
-a clean, scale-normalized prediction audit distinguishes a genuine prediction
-failure from noise and latent-scale effects. No protected-test score was used
-for selection.
+Under the matched 5,000-update, 224-resolution, three-seed comparison,
+Site-VICReg was the strongest frozen representation **among the evaluated
+methods** on validation:
 
-Site-VICReg seed 44 is the frozen final artifact under the recorded validation
-rule. Its single protected-test evaluation produced linear mean MSE `0.2422`
-and kNN mean MSE `0.2990`. Baseline comparisons remain validation-only because
-no baseline was scored on test. See
-[deliverables/METRICS.md](deliverables/METRICS.md) for the evidence and
-[deliverables/FINAL_TEST_RECEIPT.md](deliverables/FINAL_TEST_RECEIPT.md) for
-the exact receipt and hashes.
+| Method | Linear MSE, mean +/- sample SD | kNN MSE, mean +/- sample SD |
+|---|---:|---:|
+| Site-VICReg | `0.2328 +/- 0.0195` | `0.2507 +/- 0.0234` |
+| VICReg | `0.3706 +/- 0.0072` | `0.3864 +/- 0.0192` |
+
+Site-VICReg also produced healthier pooled geometry than hierarchical SIGReg,
+but its raw latent prediction fidelity was worse. Predictor-only calibration
+partly repaired that prediction gap without changing the encoder; it is
+diagnostic evidence, not the submitted model.
+
+Seed 44 was frozen by the recorded validation rule. Its single protected-test
+evaluation produced linear MSE `0.2422` and kNN MSE `0.2990`. No baseline was
+opened on test, so baseline comparisons remain validation-only. See
+[deliverables/METRICS.md](deliverables/METRICS.md),
+[deliverables/FROZEN_SELECTION.md](deliverables/FROZEN_SELECTION.md), and
+[deliverables/FINAL_TEST_RECEIPT.md](deliverables/FINAL_TEST_RECEIPT.md).
 
 ## Repository map
 
 | Path | Purpose |
 |---|---|
-| `physics_jepa/` | Models, training, checkpointing, diagnostics, and losses |
-| `configs/` | Dataset/model configuration and controlled experiment plans |
-| `jobs/` | Slurm entry points for training, extraction, scoring, and diagnostics |
-| `scripts/` | Submission, validation, plotting, and packaging utilities |
+| `physics_jepa/` | Models, losses, training, checkpointing, and diagnostics |
+| `configs/` | Dataset/model configuration and experiment plans |
+| `jobs/` | Slurm entry points; see [jobs/README.md](jobs/README.md) |
+| `scripts/` | Submission, evaluation, plotting, and archive tools; see [scripts/README.md](scripts/README.md) |
 | `tests/` | Unit, integration, contract, and pipeline tests |
-| `deliverables/` | Active report, video, metrics, and submission documents |
-| `docs/` | Planning, mathematical, operational, and archived notes |
-| `ENV.md` | Authoritative environment and execution record |
-| `score.py` | Protected official validation/test scorer; do not modify |
+| `deliverables/` | Active report, method, metrics, video, and submission records |
+| `docs/` | Operational references, planning history, and archive |
+| `ENV.md` | Authoritative environment and hardware record |
+| `score.py` | Protected official scorer; do not modify |
 
-Start with [docs/README.md](docs/README.md) for document status and
-[deliverables/README.md](deliverables/README.md) for submission materials.
-The current gated follow-up plan is
-[deliverables/ARCHITECTURE_EXPERIMENTS.md](deliverables/ARCHITECTURE_EXPERIMENTS.md);
-superseded research plans are retained under `docs/archive/` as provenance.
+Start with [deliverables/METHOD_DEFINITION.md](deliverables/METHOD_DEFINITION.md)
+for implementation details and [docs/README.md](docs/README.md) for document
+status. Historical plans are retained for provenance and are not current
+instructions.
 
-## Local verification
+## 1. Install and verify
 
-From the repository root:
+Python 3.11 and the packages in `requirements.txt` are expected. From the
+repository root:
 
 ```bash
+python -m pip install -r requirements.txt
 python -m pytest -q
 python scripts/local_preflight.py --device auto --steps 2
 ```
 
-The preflight uses synthetic data and validates the software path only. It is
-not scientific evidence and does not replace an A100 smoke run.
+The preflight uses synthetic tensors. It verifies the software path, backward
+pass, optimizer, checkpoint, and embedding export; it is not a scientific run.
+The reported experiments used an NVIDIA A100 40 GB on NYU Burst.
 
-## NYU Burst workflow
+## 2. Prepare the NYU environment
 
-Open an Open OnDemand terminal, then run:
+In an Open OnDemand terminal:
 
 ```bash
 cd /scratch/mjb9467/project
@@ -74,41 +80,115 @@ conda activate project
 source /scratch/mjb9467/env.sh
 
 ./scripts/ood_update.sh
+```
+
+`env.sh` must define `THE_WELL_DATA_DIR`; the dataset is read from
+`$THE_WELL_DATA_DIR/active_matter`. Source code lives in Git, while datasets,
+checkpoints, logs, and embedding artifacts remain under
+`/scratch/mjb9467/fall26`.
+
+The active operational branch is `feature/hierarchical-anticollapse` in
+`mollyjberman/deeplearning`. `ood_update.sh` fetches and fast-forwards that
+branch.
+
+## 3. Reproduce the confirmed training workflow
+
+The confirmation launcher submits seeds 42, 43, and 44 with the frozen
+5,000-update recipe and dependency-driven train/validation extraction:
+
+```bash
+bash scripts/submit_site_vicreg_confirmation.sh
 ./scripts/training_status.sh
 ```
 
-See [docs/reference/NYU_PIPELINE.md](docs/reference/NYU_PIPELINE.md) for the
-complete workflow. Training, extraction, and scoring belong in Slurm jobs;
-large checkpoints, embeddings, datasets, and logs remain under
-`/scratch/mjb9467/fall26` and are not committed.
+The launcher is intentionally idempotence-guarded: it refuses to submit if its
+manifest already exists. Use it only in a clean runtime. For completed runs,
+inspect the existing manifest and checkpoints instead of resubmitting.
 
-The current read-only prediction comparison is submitted with:
+Expected runtime records include:
 
-```bash
-bash scripts/submit_clean_prediction_audit.sh
+```text
+/scratch/mjb9467/fall26/site-vicreg-confirmation-jobs.tsv
+/scratch/mjb9467/fall26/checkpoints/confirm-site-vicreg-1p0-s{42,43,44}-JOB_ID/
+/scratch/mjb9467/fall26/validation-artifacts/confirmation-site-vicreg-1p0-s{42,43,44}.npz
 ```
 
-The optional predictor-calibration diagnostic freezes the confirmed seed-44
-encoder, trains only its predictor on clean training windows, verifies the
-encoder bit-for-bit, and schedules matched before/after clean audits:
+The full resolved recipe is in
+[deliverables/METHOD_DEFINITION.md](deliverables/METHOD_DEFINITION.md#5-resolved-confirmation-contract).
+
+## 4. Extract and score validation embeddings safely
+
+During development, export **train and validation only**:
 
 ```bash
-bash scripts/submit_predictor_calibration.sh
+python scripts/extract_embeddings.py \
+  --checkpoint /path/to/checkpoint-000005000.pt \
+  --config configs/train_activematter_fall26.yaml \
+  --data "$THE_WELL_DATA_DIR/active_matter" \
+  --output /scratch/mjb9467/fall26/validation-artifacts/example.npz \
+  --batch-size 16 \
+  --num-workers 8 \
+  --device cuda \
+  --splits train val
+
+python scripts/score_validation_only.py \
+  /scratch/mjb9467/fall26/validation-artifacts/example.npz \
+  --data "$THE_WELL_DATA_DIR/active_matter"
 ```
 
-Predictor calibration is diagnostic only: it cannot improve or replace the
-frozen encoder artifact used by the official probes.
+For Slurm extraction, use:
+
+```bash
+sbatch jobs/extract_embeddings.slurm \
+  METHOD TRAIN_JOB_ID TRAIN_JOB_NAME PREFIX SEED [EMBEDDING_VIEW]
+```
+
+That job also enforces `--splits train val`. The CPU fallback is
+`jobs/extract_validation_embeddings_cpu.slurm`.
+
+## 5. Run the post-hoc trajectory sensitivity check
+
+This analysis requires the nine existing confirmation artifacts: three seeds
+each for Site-VICReg, VICReg, and hierarchical SIGReg. It does not retrain,
+open test, or change the frozen selection.
+
+```bash
+JOB_ID=$(sbatch --parsable \
+  --job-name=posthoc-trajectory-sensitivity \
+  jobs/trajectory_grouped_sensitivity.slurm)
+JOB_ID=${JOB_ID%%;*}
+
+sacct -X -j "$JOB_ID" \
+  --format=JobID,JobName%40,State,ExitCode,Elapsed,Restarts,NodeList
+```
+
+Outputs are written to
+`/scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity.{json,md}`.
+The estimand and limitations are defined in
+[deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md](deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md).
+
+## 6. Protected-test boundary
+
+The final artifact has already received its one permitted protected-test
+evaluation. Do **not** rerun `scripts/finalize_audit_submission.sh`, invoke the
+scorer with test enabled, or evaluate another model on test. The full-split
+export and finalization scripts remain in the repository only for auditability.
+Use the saved receipt and hashes in `deliverables/FINAL_TEST_RECEIPT.md`.
 
 ## Scientific safeguards
 
+- Train representation weights on the official training split only.
 - Never use alpha or zeta in representation training.
-- Keep the official train/validation/test splits fixed.
-- Select methods and checkpoints using validation only.
-- Run held-out test scoring only after the method is frozen.
-- Keep exported embeddings at or below 1024 dimensions.
-- Preserve prediction-only, VICReg, and SIGReg baselines.
-- Rerun all baselines if the core encoder or predictor changes.
-- Report probe performance and label-free collapse diagnostics separately.
+- Keep the official dataset and split definitions unchanged.
+- Use validation only for tuning and checkpoint selection.
+- Export at most 1,024 embedding dimensions; the confirmed artifact has 128.
+- Compare objective changes under the same encoder, predictor, pooling, seed,
+  update budget, and scorer.
+- Report downstream probes and label-free geometry separately.
+- Describe Site-VICReg as strongest among evaluated methods, not universally.
+- Retain trajectory dependence, three seeds, and repeated validation use as
+  limitations.
 
-The frozen baseline record is in
-[docs/reference/BASELINE_MANIFEST.md](docs/reference/BASELINE_MANIFEST.md).
+The baseline record is in
+[docs/reference/BASELINE_MANIFEST.md](docs/reference/BASELINE_MANIFEST.md), and
+the complete environment is in [ENV.md](ENV.md).

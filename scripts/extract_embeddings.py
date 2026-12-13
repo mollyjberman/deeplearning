@@ -259,8 +259,11 @@ def parse_args():
         "--splits",
         nargs="+",
         choices=tuple(SPLITS),
-        default=list(SPLITS),
-        help="dataset splits to extract; use 'train val' during model selection",
+        default=["train", "val"],
+        help=(
+            "dataset splits to extract (default: train val); "
+            "the guarded frozen-artifact job explicitly requests test"
+        ),
     )
     return parser.parse_args()
 

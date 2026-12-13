@@ -22,9 +22,10 @@ production experiments on NYU Burst.
 ## Locations
 
 - Local source: `/Users/molly/practice/deeplearning/project`
-- GitHub: `mollyjberman/active-matter-representation-learning` (private)
+- GitHub: `mollyjberman/deeplearning` (private)
+- Operational branch: `feature/hierarchical-anticollapse`
 - NYU source: `/scratch/mjb9467/project`
-- NYU dataset: `/scratch/mjb9467/data/active_matter`
+- NYU dataset: `$THE_WELL_DATA_DIR/active_matter`
 - NYU Conda environment: `/scratch/mjb9467/miniforge3/envs/project`
 - NYU outputs: `/scratch/mjb9467/fall26`
 
@@ -37,7 +38,7 @@ Changes made locally are committed and pushed to the GitHub remote named
 git status
 git add PATHS_TO_COMMIT
 git commit -m "Describe the change"
-git push work main
+git push work feature/hierarchical-anticollapse
 ```
 
 ## NYU Open OnDemand workflow
@@ -53,7 +54,6 @@ conda activate project
 source /scratch/mjb9467/env.sh
 
 ./scripts/ood_update.sh
-./scripts/submit_train.sh
 ./scripts/training_status.sh
 ```
 
@@ -63,6 +63,10 @@ environment offers that option.
 
 `jobs/train.slurm` requests one A100, activates the existing environment, reads
 the existing dataset, and writes outputs beneath `/scratch/mjb9467/fall26`.
+The bare training defaults are VICReg and are useful only as an example. The
+confirmed Site-VICReg recipe is submitted by
+`scripts/submit_site_vicreg_confirmation.sh`; it refuses to overwrite an
+existing confirmation manifest.
 
 ## Checkpoint and requeue behavior
 
@@ -142,11 +146,12 @@ source /scratch/mjb9467/env.sh
 python scripts/extract_embeddings.py \
   --checkpoint /scratch/mjb9467/fall26/checkpoints/RUN/checkpoint-N.pt \
   --config configs/train_activematter_fall26.yaml \
-  --data /scratch/mjb9467/data/active_matter \
-  --output /scratch/mjb9467/fall26/artifacts/METHOD-SEED.npz \
+  --data "$THE_WELL_DATA_DIR/active_matter" \
+  --output /scratch/mjb9467/fall26/validation-artifacts/METHOD-SEED.npz \
   --batch-size 16 \
   --num-workers 4 \
-  --device cuda
+  --device cuda \
+  --splits train val
 ```
 
 Extraction always uses the context window, zero augmentation noise, stride-one
@@ -156,12 +161,16 @@ the official downstream scorer; labels never enter the encoder. The command
 refuses architecture/config mismatches, duplicate IDs, non-finite values,
 dimensions above 1024, and non-Unicode IDs, then atomically writes the NPZ.
 
-Validate on the validation split with the unchanged scorer:
+Validate with the train/validation-only wrapper, which reproduces the official
+probe protocol without opening the test split:
 
 ```bash
-python score.py /scratch/mjb9467/fall26/artifacts/METHOD-SEED.npz \
-  --data /scratch/mjb9467/data/active_matter
+python scripts/score_validation_only.py \
+  /scratch/mjb9467/fall26/validation-artifacts/METHOD-SEED.npz \
+  --data "$THE_WELL_DATA_DIR/active_matter"
 ```
 
-Do not pass `--test` until the final method and checkpoint-selection rule have
-been frozen.
+The selected seed-44 artifact has already received its one protected-test
+evaluation. Do not pass `--test`, rerun the finalization script, or score a new
+artifact on test. Use the saved receipt in
+`deliverables/FINAL_TEST_RECEIPT.md`.

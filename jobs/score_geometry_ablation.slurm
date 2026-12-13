@@ -36,7 +36,7 @@ for artifact in "${artifacts[@]}"; do
   [[ -f "$artifact" ]] || { echo "Missing artifact: $artifact" >&2; exit 1; }
 done
 
-python score.py "${artifacts[@]}" \
+python scripts/score_validation_only.py "${artifacts[@]}" \
   --data "$THE_WELL_DATA_DIR/active_matter" | \
   tee "$RUNTIME_DIR/geometry-ablation-validation-scores.txt"
 

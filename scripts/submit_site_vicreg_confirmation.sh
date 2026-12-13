@@ -31,8 +31,8 @@ for seed in 42 43 44; do
 
   extract_id=$(sbatch --parsable --dependency="afterok:$train_id" \
     --job-name="extract-confirm-site-vicreg-1p0-s${seed}" \
-    jobs/extract_embeddings.slurm site-vicreg-1p0 "$train_id" \
-    "$job_name" confirmation "$seed")
+    jobs/extract_validation_embeddings.slurm \
+    "$train_id" "$job_name" "$seed")
   extract_id=${extract_id%%;*}
 
   printf 'site-vicreg-1p0\t%s\t%s\t%s\t%s\t5000\t224\t%s\n' \

@@ -15,6 +15,8 @@
 | `calibrate_frozen_predictor.slurm` | Predictor-only calibration with a bitwise-frozen seed-44 encoder | 1 A100 |
 | `extract_frozen_artifact.slurm` | One guarded full-split export from the frozen seed-44 checkpoint | 1 A100 |
 | `trajectory_grouped_sensitivity.slurm` | Post-hoc equal-trajectory validation analysis over the nine frozen confirmation artifacts | CPU |
+| `score_posthoc_noise_policy.slurm` | Validation-only scoring for the matched asymmetric-noise pilot | CPU |
+| `diagnose_posthoc_noise_policy.slurm` | Label-free geometry diagnostics for the asymmetric-noise pilot | CPU |
 
 All jobs use the course Slurm account and request requeue support. Training and
 extraction logs are written under `/scratch/mjb9467/fall26/logs`. Test scoring
@@ -58,6 +60,17 @@ confirmation artifacts exist:
 sbatch --job-name=posthoc-trajectory-sensitivity \
   jobs/trajectory_grouped_sensitivity.slurm
 ```
+
+Submit the post-freeze, six-cell noise-policy matrix with:
+
+```bash
+bash scripts/submit_posthoc_noise_policy_matrix.sh
+```
+
+This crosses clean and raw context-noise `0.1`/clean-target training with
+Site-VICReg, VICReg, and hierarchical SIGReg. It uses seed 42 for 160 updates,
+extracts only clean train/validation embeddings, and labels every result as
+post-hoc evidence that cannot alter `audit.npz`.
 
 Monitor a submitted job and its logs with:
 

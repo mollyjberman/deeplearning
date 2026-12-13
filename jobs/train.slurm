@@ -37,6 +37,11 @@ export USER=${USER:-$(id -un)}
 
 cd "$PROJECT_DIR"
 
+if [[ -n "${EXPECTED_GIT_COMMIT:-}" && "$(git rev-parse HEAD)" != "$EXPECTED_GIT_COMMIT" ]]; then
+  echo "Git commit changed after submission; refusing mixed-code training." >&2
+  exit 3
+fi
+
 RUN_DIR=${TRAIN_RUN_DIR:-$RUNTIME_DIR/checkpoints/${SLURM_JOB_NAME}-${SLURM_JOB_ID}}
 RESUME_FROM=${TRAIN_RESUME_FROM:-auto}
 

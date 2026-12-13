@@ -1,5 +1,7 @@
 """Dependency-light contracts shared by data loading and unit tests."""
 
+import math
+
 import torch
 from torch.utils.data import Sampler
 
@@ -89,3 +91,60 @@ def deterministic_augmentation_seed(base_seed, epoch, dataset_size, sample_index
         + int(epoch) * int(dataset_size)
         + int(sample_index)
     )
+
+
+def resolve_noise_standard_deviations(
+    noise_std,
+    context_noise_std=None,
+    target_noise_std=None,
+):
+    """Resolve per-stream noise while preserving the legacy shared setting."""
+
+    shared = float(noise_std)
+    context = shared if context_noise_std is None else float(context_noise_std)
+    target = shared if target_noise_std is None else float(target_noise_std)
+    values = (shared, context, target)
+    if not all(math.isfinite(value) and value >= 0 for value in values):
+        raise ValueError("noise standard deviations must be finite and nonnegative")
+    return context, target
+
+
+def add_gaussian_noise_pair(
+    context,
+    target,
+    *,
+    context_std,
+    target_std,
+    generator,
+):
+    """Add deterministic Gaussian noise independently to a JEPA input pair.
+
+    Both random tensors are drawn in the historical context-then-target order
+    whenever either stream is noisy. Consequently, the legacy shared-noise
+    path is numerically unchanged and changing one standard deviation does not
+    change the other stream's random realization.
+    """
+
+    context_std, target_std = resolve_noise_standard_deviations(
+        0.0,
+        context_noise_std=context_std,
+        target_noise_std=target_std,
+    )
+    if context_std == 0 and target_std == 0:
+        return context, target
+
+    context_noise = torch.randn(
+        context.shape,
+        dtype=context.dtype,
+        generator=generator,
+    )
+    target_noise = torch.randn(
+        target.shape,
+        dtype=target.dtype,
+        generator=generator,
+    )
+    if context_std > 0:
+        context = context + context_noise * context_std
+    if target_std > 0:
+        target = target + target_noise * target_std
+    return context, target

@@ -99,11 +99,21 @@ new anti-collapse result.
 
 ### Causal noise pilot
 
-If clean normalized prediction remains poor, run one 160-update Site-VICReg
-pilot with clean context and target. If that succeeds, test lightly noisy
-context (`noise_std=0.1`) with a clean target and encoder-only site
-regularization. Any promoted noise-policy result requires matched VICReg and
-hierarchical controls under the identical policy.
+The implemented post-freeze pilot crosses Site-VICReg, VICReg, and hierarchical
+SIGReg with two policies at seed 42 for 160 updates: fully clean inputs, and
+raw context noise `0.1` with an exactly clean target. All six cells use the
+same architecture, update budget, pooling, extraction, and validation scorer.
+Site-VICReg retains its submitted `prediction_target` scope so the comparison
+isolates the noise policy rather than confounding it with a loss-scope change.
+The legacy shared `noise_std` remains backward compatible; new per-stream
+settings are explicit and deterministic. Clean frozen embeddings are used for
+the downstream probes.
+
+This experiment is labelled post-hoc and cannot change the frozen model or
+`audit.npz`. Because `0.1` is in raw field units and only one short-run seed is
+used, it is a mechanism check rather than a robustness or superiority claim.
+Any promotion would require replication and still may not reopen the protected
+test split.
 
 ### Predictable cross-covariance
 

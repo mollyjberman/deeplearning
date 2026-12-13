@@ -167,7 +167,26 @@ Outputs are written to
 The estimand and limitations are defined in
 [deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md](deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md).
 
-## 6. Protected-test boundary
+## 6. Run the post-hoc asymmetric-noise pilot
+
+The data loader supports separate context and target augmentation settings.
+When either new setting is `null`, it inherits the historical `noise_std`, so
+existing recipes remain unchanged. The guarded launcher below compares fully
+clean training with raw context noise `0.1` and a clean target for Site-VICReg,
+VICReg, and hierarchical SIGReg:
+
+```bash
+bash scripts/submit_posthoc_noise_policy_matrix.sh
+```
+
+It schedules six matched seed-42, 160-update runs, clean train/validation
+embedding extraction, validation-only scoring, and label-free diagnostics.
+Every row is marked `posthoc_not_selection`; these results cannot replace the
+frozen model or justify another protected-test evaluation. Do not pull a new
+commit while the dependency chain runs because its jobs enforce the recorded
+commit.
+
+## 7. Protected-test boundary
 
 The final artifact has already received its one permitted protected-test
 evaluation. Do **not** rerun `scripts/finalize_audit_submission.sh`, invoke the

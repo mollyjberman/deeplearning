@@ -55,6 +55,7 @@ must not be rerun.
 | `calibrate_frozen_predictor.py` | Train only a frozen encoder's predictor and verify encoder integrity |
 | `submit_predictor_calibration.sh` | Run matched seed-44 predictor calibration and before/after clean audits |
 | `submit_frozen_artifact.sh` | Submit the single guarded full-split export after validation closes |
+| `submit_posthoc_noise_policy_matrix.sh` | Run matched clean versus noisy-context/clean-target pilots for three objectives, with validation scoring and geometry diagnostics |
 
 ## Common validation commands
 
@@ -80,6 +81,18 @@ sacct -X -j "$JOB_ID" \
 
 The reports are written beneath
 `/scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity.*`.
+
+Run the post-freeze asymmetric-noise pilot with:
+
+```bash
+bash scripts/submit_posthoc_noise_policy_matrix.sh
+```
+
+The launcher records the exact commit, refuses existing outputs, and schedules
+six seed-42/160-update jobs plus train/validation-only extraction, scoring, and
+label-free diagnostics. Do not pull a different commit until its dependent
+jobs finish; commit guards deliberately reject mixed-code results. This is
+post-hoc analysis and cannot replace the frozen audit submission.
 
 ## Experiment submission
 

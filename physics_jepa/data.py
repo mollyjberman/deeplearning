@@ -16,8 +16,10 @@ import multiprocessing as mp
 from collections import OrderedDict
 from .data_contracts import (
     TrajectoryBatchSampler,
+    add_gaussian_noise_pair,
     deterministic_augmentation_seed,
     format_jepa_sample,
+    resolve_noise_standard_deviations,
 )
 
 class WellDatasetForJEPA(Dataset):
@@ -50,6 +52,8 @@ class WellDatasetForJEPA(Dataset):
         rdcc_nbytes: int = 512 * 1024**2,
         rdcc_nslots: int = 1_000_003,
         rdcc_w0: float = 0.75,
+        context_noise_std: Optional[float] = None,
+        target_noise_std: Optional[float] = None,
     ):
         if split == "val":
             split = "valid"
@@ -62,11 +66,23 @@ class WellDatasetForJEPA(Dataset):
         self.stride = stride
         self.resolution = resolution
         self.noise_std = float(noise_std)
+        self.context_noise_std, self.target_noise_std = (
+            resolve_noise_standard_deviations(
+                self.noise_std,
+                context_noise_std=context_noise_std,
+                target_noise_std=target_noise_std,
+            )
+        )
         self.include_labels = bool(include_labels)
         self.seed = int(seed)
         self._epoch = mp.Value("q", 0)
-        if self.noise_std > 0:
-            print(f"Adding Gaussian noise with std {self.noise_std}", flush=True)
+        if self.context_noise_std > 0 or self.target_noise_std > 0:
+            print(
+                "Adding Gaussian noise with "
+                f"context std {self.context_noise_std} and "
+                f"target std {self.target_noise_std}",
+                flush=True,
+            )
 
         # Load subset indices if provided
         self.subset_indices = None
@@ -282,17 +298,16 @@ class WellDatasetForJEPA(Dataset):
             ctx_t = torch.nn.functional.interpolate(ctx_t, size=self.resolution, mode='bilinear', align_corners=False)
             tgt_t = torch.nn.functional.interpolate(tgt_t, size=self.resolution, mode='bilinear', align_corners=False)
 
-        # Add Gaussian noise if specified
-        if self.noise_std > 0:
-            generator = self._noise_generator(actual_index)
-            noise_ctx = torch.randn(
-                ctx_t.shape, dtype=ctx_t.dtype, generator=generator
-            ) * self.noise_std
-            noise_tgt = torch.randn(
-                tgt_t.shape, dtype=tgt_t.dtype, generator=generator
-            ) * self.noise_std
-            ctx_t = ctx_t + noise_ctx
-            tgt_t = tgt_t + noise_tgt
+        # Draw both streams in the legacy order so old shared-noise runs remain
+        # exactly reproducible while post-hoc experiments can keep targets clean.
+        if self.context_noise_std > 0 or self.target_noise_std > 0:
+            ctx_t, tgt_t = add_gaussian_noise_pair(
+                ctx_t,
+                tgt_t,
+                context_std=self.context_noise_std,
+                target_std=self.target_noise_std,
+                generator=self._noise_generator(actual_index),
+            )
 
         return self._format_sample(ctx_t, tgt_t, file_id, local_obj_idx, t0)
 
@@ -677,6 +692,8 @@ def get_dataset(
     subset_config_path=None,
     noise_std=0.0,
     seed=42,
+    context_noise_std=None,
+    target_noise_std=None,
 ):
 
     resolution = (resolution, resolution) if isinstance(resolution, int) else resolution
@@ -692,6 +709,8 @@ def get_dataset(
         stride=offset,
         subset_config_path=subset_config_path,
         noise_std=noise_std,
+        context_noise_std=context_noise_std,
+        target_noise_std=target_noise_std,
         include_labels=include_labels,
         seed=seed,
     )
@@ -731,6 +750,8 @@ def get_train_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None
         offset=cfg.dataset.get("offset", None),
         subset_config_path=cfg.dataset.get("subset_config_path", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
+        context_noise_std=cfg[stage].get("context_noise_std", None),
+        target_noise_std=cfg[stage].get("target_noise_std", None),
         seed=cfg[stage].get("seed", 42),
         trajectory_group_size=cfg[stage].get("trajectory_group_size", 1),
     )
@@ -752,6 +773,8 @@ def get_val_dataloader_from_cfg(cfg, stage="train", rank=None, world_size=None):
         resolution=cfg.dataset.get("resolution", None),
         offset=cfg.dataset.get("offset", None),
         noise_std=cfg[stage].get("noise_std", 0.0),
+        context_noise_std=cfg[stage].get("context_noise_std", None),
+        target_noise_std=cfg[stage].get("target_noise_std", None),
         seed=cfg[stage].get("seed", 42),
         trajectory_group_size=cfg[stage].get("trajectory_group_size", 1),
     )
@@ -780,6 +803,8 @@ def get_train_dataloader(
         subset_config_path=None,
         noise_std=0.0,
         trajectory_group_size=1,
+        context_noise_std=None,
+        target_noise_std=None,
     ):
     dataset = get_dataset(dataset_name,
                           num_frames, 
@@ -795,6 +820,8 @@ def get_train_dataloader(
                           offset=offset,
                           subset_config_path=subset_config_path,
                           noise_std=noise_std,
+                          context_noise_std=context_noise_std,
+                          target_noise_std=target_noise_std,
                           seed=seed,
                         )
     if rank == 0:
@@ -878,6 +905,8 @@ def get_val_dataloader(
         offset=None,
         noise_std=0.0,
         trajectory_group_size=1,
+        context_noise_std=None,
+        target_noise_std=None,
     ):
     dataset = get_dataset(dataset_name, 
                           num_frames, 
@@ -892,6 +921,8 @@ def get_val_dataloader(
                           resolution=resolution,
                           offset=offset,
                           noise_std=noise_std,
+                          context_noise_std=context_noise_std,
+                          target_noise_std=target_noise_std,
                           seed=seed,
                         )
     def worker_init_fn(worker_id: int):

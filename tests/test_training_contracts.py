@@ -3,9 +3,11 @@ import pytest
 
 from physics_jepa.data_contracts import (
     TrajectoryBatchSampler,
+    add_gaussian_noise_pair,
     deterministic_augmentation_seed,
     enforce_label_free_pretraining,
     format_jepa_sample,
+    resolve_noise_standard_deviations,
 )
 
 
@@ -83,6 +85,83 @@ def test_noise_stream_is_deterministic_per_sample_and_changes_by_epoch():
 
     torch.testing.assert_close(first, repeated, rtol=0, atol=0)
     assert not torch.equal(first, next_epoch)
+
+
+def test_legacy_pair_noise_is_bitwise_unchanged():
+    context = torch.zeros(2, 3)
+    target = torch.ones(2, 3)
+    context_std, target_std = resolve_noise_standard_deviations(0.25)
+
+    actual_context, actual_target = add_gaussian_noise_pair(
+        context,
+        target,
+        context_std=context_std,
+        target_std=target_std,
+        generator=torch.Generator().manual_seed(91),
+    )
+    legacy_generator = torch.Generator().manual_seed(91)
+    expected_context = context + torch.randn(
+        context.shape, dtype=context.dtype, generator=legacy_generator
+    ) * 0.25
+    expected_target = target + torch.randn(
+        target.shape, dtype=target.dtype, generator=legacy_generator
+    ) * 0.25
+
+    assert torch.equal(actual_context, expected_context)
+    assert torch.equal(actual_target, expected_target)
+
+
+def test_context_noise_can_leave_target_exactly_clean():
+    context = torch.zeros(2, 3)
+    target = torch.arange(6, dtype=torch.float32).reshape(2, 3)
+    noisy_context, clean_target = add_gaussian_noise_pair(
+        context,
+        target,
+        context_std=0.1,
+        target_std=0.0,
+        generator=torch.Generator().manual_seed(5),
+    )
+
+    assert not torch.equal(noisy_context, context)
+    assert torch.equal(clean_target, target)
+
+
+def test_pair_noise_streams_do_not_depend_on_the_other_coefficient():
+    context = torch.zeros(8)
+    target = torch.zeros(8)
+
+    both = add_gaussian_noise_pair(
+        context,
+        target,
+        context_std=0.1,
+        target_std=0.2,
+        generator=torch.Generator().manual_seed(19),
+    )
+    context_only = add_gaussian_noise_pair(
+        context,
+        target,
+        context_std=0.1,
+        target_std=0.0,
+        generator=torch.Generator().manual_seed(19),
+    )
+    target_only = add_gaussian_noise_pair(
+        context,
+        target,
+        context_std=0.0,
+        target_std=0.2,
+        generator=torch.Generator().manual_seed(19),
+    )
+
+    assert torch.equal(both[0], context_only[0])
+    assert torch.equal(both[1], target_only[1])
+    assert torch.equal(context_only[1], target)
+    assert torch.equal(target_only[0], context)
+
+
+@pytest.mark.parametrize("value", [-0.1, float("nan"), float("inf")])
+def test_invalid_noise_standard_deviations_are_rejected(value):
+    with pytest.raises(ValueError, match="finite and nonnegative"):
+        resolve_noise_standard_deviations(0.0, context_noise_std=value)
 
 
 def test_gradient_accumulation_steps_after_full_window_not_batch_zero():

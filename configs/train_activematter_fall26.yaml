@@ -74,7 +74,11 @@ train:
   min_lr: 1e-6
   lr: 1e-3
   weight_decay: 0.05
+  # Null preserves the historical shared-noise behavior. Set these separately
+  # only for explicit context/target augmentation experiments.
   noise_std: 1.0
+  context_noise_std: null
+  target_noise_std: null
   run_name: "noise-std-1.0"
   distributed: false
 
@@ -87,6 +91,8 @@ ft:
   lr: 1e-3
   weight_decay: 0.01
   noise_std: 0.0
+  context_noise_std: null
+  target_noise_std: null
   run_name: "activematter-jepa-FT"
   distributed: false
 

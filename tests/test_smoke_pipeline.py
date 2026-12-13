@@ -91,6 +91,44 @@ def test_every_slurm_job_requests_requeue():
         assert "#SBATCH --requeue" in path.read_text(), path
 
 
+def test_posthoc_noise_matrix_is_matched_and_validation_only():
+    root = Path(__file__).resolve().parents[1]
+    submit = (
+        root / "scripts/submit_posthoc_noise_policy_matrix.sh"
+    ).read_text()
+    score = (root / "jobs/score_posthoc_noise_policy.slurm").read_text()
+
+    assert 'for policy_spec in "clean 0 0" "ctx0p1-tgt0 0.1 0"' in submit
+    assert "for method in site-vicreg vicreg hierarchical" in submit
+    assert "train.noise_std=0" in submit
+    assert '"train.context_noise_std=$context_std"' in submit
+    assert '"train.target_noise_std=$target_std"' in submit
+    assert "+train.steps=160" in submit
+    assert "dataset.resolution=224" in submit
+    assert "posthoc_not_selection" in submit
+    assert "jobs/extract_embeddings.slurm" in submit
+    assert 'dependency="afterok:$dependency"' in submit
+    assert "EXPECTED_GIT_COMMIT" in submit
+    assert "python scripts/score_validation_only.py" in score
+    assert 'key.endswith("_test")' in score
+    assert "score.py" not in score
+
+
+def test_per_stream_noise_settings_are_wired_through_both_loaders():
+    root = Path(__file__).resolve().parents[1]
+    data_source = (root / "physics_jepa/data.py").read_text()
+    assert data_source.count('cfg[stage].get("context_noise_std", None)') == 2
+    assert data_source.count('cfg[stage].get("target_noise_std", None)') == 2
+    assert data_source.count("context_noise_std=context_noise_std") >= 3
+    assert data_source.count("target_noise_std=target_noise_std") >= 3
+
+
+def test_expected_commit_guard_is_available_for_posthoc_jobs():
+    root = Path(__file__).resolve().parents[1]
+    for relative in ("jobs/train.slurm", "jobs/extract_embeddings.slurm"):
+        assert "EXPECTED_GIT_COMMIT" in (root / relative).read_text()
+
+
 def test_research_matrix_contains_five_controlled_variants():
     root = Path(__file__).resolve().parents[1]
     script = (root / "scripts/submit_research_matrix.sh").read_text()

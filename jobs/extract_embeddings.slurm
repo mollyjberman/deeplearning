@@ -35,6 +35,11 @@ source /scratch/mjb9467/env.sh
 cd "$PROJECT_DIR"
 export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
+if [[ -n "${EXPECTED_GIT_COMMIT:-}" && "$(git rev-parse HEAD)" != "$EXPECTED_GIT_COMMIT" ]]; then
+  echo "Git commit changed after submission; refusing mixed-code extraction." >&2
+  exit 3
+fi
+
 CHECKPOINT=$(RUN_DIR="$RUN_DIR" python -c '
 import os
 from physics_jepa.checkpointing import latest_valid_checkpoint

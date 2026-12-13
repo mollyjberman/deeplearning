@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "source": "verified cluster output",
+  "summary": {
+    "numerical_rank": 128,
+    "effective_rank_rankme": 11.491,
+    "participation_ratio": 3.194,
+    "coordinate_std_mean": 0.15157,
+    "covariance_offdiag_ratio": 0.977
+  },
+  "records": [
+    {
+      "method": "vicreg",
+      "seed": 42,
+      "split": "val",
+      "checkpoint": "recorded in METRICS.md",
+      "step": 160
+    }
+  ]
+}
+

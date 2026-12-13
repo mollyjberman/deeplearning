@@ -3,26 +3,71 @@ defaults:
   - model: conv_small
   - ft: linear
 
+# auto selects CUDA on NYU, Apple MPS on supported Macs, then CPU.
+device: auto
+
 dataset:
   num_frames: 4
 
 model:
   objective: "jepa"
+  # none | vicreg | legacy_sigreg | sigreg | hierarchical_sigreg |
+  # hierarchical_hybrid | hierarchical_site_vicreg | dual_head |
+  # trajectory_code_{correct,shuffled,none} |
+  # slow_fast_svreg | flow_aligned | difference_innovation
+  loss: "vicreg"
   dims: [16, 32, 64, 128, 128]
   num_res_blocks: [3, 3, 3, 9, 3]
 
 train:
+  seed: 42
   num_epochs: 30
   batch_size: 8
   target_global_batch_size: 256
   report_every: 100
   save_every: 2
+  save_every_steps: 500
+  # Set run_dir on Slurm so requeues reuse one directory. "auto" selects the
+  # newest valid atomic full-state checkpoint in that directory.
+  run_dir: null
+  resume_from: null
   include_labels: false
   sim_coeff: 2
   std_coeff: 40
   cov_coeff: 2
   bcs_coeff: 1
   num_slices: 1024
+  sigreg_t_min: -4.0
+  sigreg_t_max: 4.0
+  sigreg_t_points: 17
+  sigreg_slice_chunk_size: 64
+  sigreg_seed: 0
+  # Hierarchical terms are disabled for baseline runs. Enable them explicitly.
+  global_coeff: 0.0
+  local_coeff: 0.0
+  dynamic_coeff: 0.0
+  dynamic_type: "variance"
+  num_local_samples: 1024
+  num_dynamic_samples: 1024
+  dynamic_variance_gamma: 1.0
+  sigreg_eps: 1e-4
+  # Research variants. Defaults are explicit pilot settings, not tuned values.
+  svreg_coeff: 1.0
+  slow_coeff: 1.0
+  fast_coeff: 1.0
+  slow_fraction: 0.25
+  flow_coeff: 1.0
+  flow_scale: 1.0
+  velocity_start_channel: 1
+  innovation_coeff: 1.0
+  # Opt-in dual-head projection width; two heads concatenate to 128 dimensions.
+  dual_head_dim: 64
+  # Values above one group consecutive batch slots by label-free trajectory ID.
+  trajectory_group_size: 1
+  trajectory_code_dim: 32
+  site_vicreg_coeff: 0.0
+  site_vicreg_scope: "prediction_target"
+  site_vicreg_ramp_steps: 0
   predict_n_steps: false
   lr_scheduler: "cosine"
   lr_scheduler_warmup_epochs: 2

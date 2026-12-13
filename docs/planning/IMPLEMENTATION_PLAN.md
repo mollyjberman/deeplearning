@@ -1,8 +1,18 @@
 # Implementation Plan
 
+> Historical engineering plan retained for provenance. Many numbered steps are
+> complete or superseded. Current operations live in `scripts/README.md` and
+> `docs/reference/NYU_PIPELINE.md`.
+
 ## Active-Matter JEPA Anti-Collapse Project
 
-This document turns `BEST_POSSIBLE_ASSIGNMENT_PLAN.md` into an ordered engineering plan for the current repository. It describes what to build and verify before expensive NYU Burst runs. It does not authorize using labels during representation learning or changing the fixed data, splits, or official evaluation.
+This document turns
+[`BEST_POSSIBLE_ASSIGNMENT_PLAN.md`](BEST_POSSIBLE_ASSIGNMENT_PLAN.md) into an
+ordered engineering plan for the current repository. It describes what to
+build and verify before expensive NYU Burst runs. It does not authorize using
+labels during representation learning or changing the fixed data, splits, or
+official evaluation. It is retained as planning history; active status is
+tracked in `deliverables/` and the runtime manifests.
 
 ## 1. Target implementation
 
@@ -326,6 +336,9 @@ Save atomically: write a temporary checkpoint in the same directory and rename a
 
 ### 9.1 Loss tests
 
+Status: implemented. CUDA-specific checks skip explicitly when CUDA is not
+available locally and run on Burst during the smoke stage.
+
 For each loss, test CPU and CUDA where available:
 
 - output is scalar and finite;
@@ -345,6 +358,9 @@ Use sufficiently large synthetic `N` for distributional tests so random variatio
 
 ### 9.2 Factory tests
 
+Status: implemented for every documented loss, legacy alias behavior, invalid
+names, coefficient propagation, and hierarchical parameter validation.
+
 - every documented loss name builds the correct class;
 - invalid names fail with an informative error;
 - all required configuration values are validated;
@@ -352,9 +368,16 @@ Use sufficiently large synthetic `N` for distributional tests so random variatio
 
 ### 9.3 Checkpoint test
 
+Status: implemented, including model, loss-module, optimizer, scheduler, and
+RNG continuation.
+
 Run several optimizer steps, save, resume, and confirm that the resumed next step matches an uninterrupted run within deterministic tolerance.
 
 ### 9.4 Export test
+
+Status: intentionally paired with Step 10. The extraction interface does not
+exist yet; its synthetic format/ordering test must be added in the same change
+as `scripts/extract_embeddings.py`, before any real artifact is generated.
 
 Build a small synthetic dataset and confirm that the export script produces:
 
@@ -366,6 +389,11 @@ Build a small synthetic dataset and confirm that the export script produces:
 - identical ordering between embeddings, labels, and IDs.
 
 ## 10. Embedding extraction
+
+Status: implemented with deterministic stride-one enumeration, frozen
+context-only encoding, canonical global pooling, aligned raw metadata,
+architecture checks, strict artifact validation, and atomic NPZ output. The
+synthetic end-to-end export test described in Step 9.4 is also implemented.
 
 Create `scripts/extract_embeddings.py` with arguments:
 
@@ -590,9 +618,9 @@ Follow this order exactly to avoid spending GPU hours on an invalid pipeline.
 
 ### Milestone 5: robust training
 
-- [ ] Save full-state checkpoints.
-- [ ] Restore optimizer, scheduler, RNG, and global step.
-- [ ] Test interrupted-versus-uninterrupted equivalence.
+- [x] Save full-state checkpoints.
+- [x] Restore optimizer, scheduler, RNG, and global step.
+- [x] Test interrupted-versus-uninterrupted equivalence.
 - [ ] Confirm `#SBATCH --requeue` workflow.
 
 ### Milestone 6: baseline science

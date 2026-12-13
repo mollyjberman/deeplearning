@@ -4,7 +4,23 @@ import torch.nn.functional as F
 import math
 import numpy as np
 
-from timm.models.layers import DropPath
+try:
+    from timm.layers import DropPath
+except ImportError:
+    class DropPath(nn.Module):
+        """Per-sample stochastic depth fallback when timm is unavailable."""
+
+        def __init__(self, drop_prob=0.0):
+            super().__init__()
+            self.drop_prob = float(drop_prob)
+
+        def forward(self, x):
+            if self.drop_prob == 0.0 or not self.training:
+                return x
+            keep_prob = 1.0 - self.drop_prob
+            shape = (x.shape[0],) + (1,) * (x.ndim - 1)
+            mask = x.new_empty(shape).bernoulli_(keep_prob)
+            return x * mask / keep_prob
 
 class PatchEmbed3D(nn.Module):
     """
@@ -156,6 +172,73 @@ class ConvEncoder(nn.Module):
             x = x.squeeze(2)
             x = self.res_blocks[i](x)
         return x
+
+
+class DualHeadConvEncoder(ConvEncoder):
+    """Shared convolutional encoder with separate global and dynamic heads."""
+
+    def __init__(self, *args, head_dim=64, **kwargs):
+        super().__init__(*args, **kwargs)
+        if int(head_dim) <= 0:
+            raise ValueError("head_dim must be positive")
+        self.head_dim = int(head_dim)
+        channels = int(self.dims[-1])
+        self.global_head = nn.Conv2d(channels, self.head_dim, kernel_size=1)
+        self.dynamic_head = nn.Conv2d(channels, self.head_dim, kernel_size=1)
+
+    def project_heads(self, latents):
+        if latents.ndim != 4:
+            raise ValueError("dual heads expect B x C x H x W latents")
+        return self.global_head(latents), self.dynamic_head(latents)
+
+
+class TrajectoryCode(nn.Module):
+    """Summarize grouped context windows and condition latent prediction."""
+
+    MODES = ("correct", "shuffled", "none")
+
+    def __init__(self, channels, code_dim=32, group_size=4, mode="correct"):
+        super().__init__()
+        if int(group_size) < 2 or int(group_size) % 2:
+            raise ValueError("trajectory group_size must be an even integer >= 2")
+        if mode not in self.MODES:
+            raise ValueError(f"unknown trajectory-code mode {mode!r}")
+        self.code_dim = int(code_dim)
+        self.group_size = int(group_size)
+        self.mode = str(mode)
+        self.window_projector = nn.Sequential(
+            nn.Linear(int(channels), int(channels)), nn.GELU(),
+            nn.Linear(int(channels), self.code_dim),
+        )
+        self.conditioner = nn.Linear(self.code_dim, int(channels))
+
+    def forward(self, context_latents):
+        pooled = context_latents.mean(dim=tuple(range(2, context_latents.ndim)))
+        if pooled.shape[0] % self.group_size:
+            raise ValueError("batch size must be divisible by trajectory group_size")
+        windows = self.window_projector(pooled).reshape(
+            -1, self.group_size, self.code_dim
+        )
+        half = self.group_size // 2
+        view_a = windows[:, :half].mean(dim=1)
+        view_b = windows[:, half:].mean(dim=1)
+        code = windows.mean(dim=1)
+        conditioned_code = code
+        if self.mode == "shuffled":
+            conditioned_code = code.roll(1, dims=0)
+        elif self.mode == "none":
+            conditioned_code = torch.zeros_like(code)
+        conditioning = self.conditioner(conditioned_code)
+        conditioning = conditioning.repeat_interleave(self.group_size, dim=0)
+        shape = (conditioning.shape[0], conditioning.shape[1]) + (1,) * (
+            context_latents.ndim - 2
+        )
+        return conditioning.reshape(shape), view_a, view_b, code
+
+    def encode_windows(self, context_latents):
+        """Return one label-free code per window for frozen scoring."""
+        pooled = context_latents.mean(dim=tuple(range(2, context_latents.ndim)))
+        return self.window_projector(pooled)
 
 class ConvEncoderViTTiny(nn.Module):
     def __init__(self,
@@ -457,20 +540,24 @@ class CosineLRScheduler:
     def __init__(self, optimizer, step=0, **kwargs):
         self.optimizer = optimizer
         self.schedule = cosine_schedule_array(**kwargs)
-        self.idx = step
+        self.idx = min(int(step), len(self.schedule))
+        self._apply_current_lr()
+
+    def _apply_current_lr(self):
+        if len(self.schedule) == 0:
+            return
+        schedule_index = min(self.idx, len(self.schedule) - 1)
+        lr = float(self.schedule[schedule_index])
+        for group in self.optimizer.param_groups:
+            group["lr"] = lr
 
     def step(self):
         if self.idx < len(self.schedule):
-            lr = float(self.schedule[self.idx])
-            for pg in self.optimizer.param_groups:
-                pg["lr"] = lr
             self.idx += 1
-        # if idx >= schedule length, lr stays constant at final_value
+        self._apply_current_lr()
 
     def get_last_lr(self):
-        if self.idx == 0:
-            return [pg["lr"] for pg in self.optimizer.param_groups]
-        return [float(self.schedule[min(self.idx - 1, len(self.schedule) - 1)])]
+        return [group["lr"] for group in self.optimizer.param_groups]
 
     def state_dict(self):
         return {"idx": self.idx, "schedule": self.schedule.tolist()}
@@ -478,3 +565,4 @@ class CosineLRScheduler:
     def load_state_dict(self, state_dict):
         self.idx = state_dict["idx"]
         self.schedule = np.array(state_dict["schedule"], dtype=np.float32)
+        self._apply_current_lr()

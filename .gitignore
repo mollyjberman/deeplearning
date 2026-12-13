@@ -1,6 +1,9 @@
 wandb/
 __pycache__/
 */__pycache__/
+.pytest_cache/
+*.py[cod]
+.DS_Store
 slurm-*.out
 */slurm-*.out
 *.gif
@@ -8,6 +11,8 @@ slurm-*.out
 OLD/
 .ipynb_checkpoints/
 figures/
+!deliverables/figures/
+!deliverables/figures/**
 *.log
 */*.ipynb
 *.ipynb
@@ -15,8 +20,19 @@ figures/
 
 # Local data and generated training artifacts
 data/
+!deliverables/data/
+!deliverables/data/**
 checkpoints/
 dataset_cache/
 embeddings/
 logs/
 .env
+
+# Experiment outputs: keep only documentation and small curated summaries.
+artifacts/*
+!artifacts/README.md
+results/raw/*
+!results/raw/README.md
+results/checkpoints/
+results/embeddings/
+results/logs/

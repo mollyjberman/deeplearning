@@ -1,5 +1,9 @@
 # Research Plan for the Strongest Possible Final Project
 
+> Historical planning document. It predates the completed experiment matrix.
+> Use `deliverables/PROJECT_STATUS.md`, `deliverables/METRICS.md`, and
+> `deliverables/SUBMISSION_CHECKLIST.md` for current decisions.
+
 ## Preventing Representation Collapse in Active-Matter JEPAs
 
 This document translates the official project brief, supplied code, coursework, and current anti-collapse literature into a rigorous execution plan. It is a research plan, not a claim that the proposed method will outperform every baseline. The strongest submission will make one well-motivated contribution, compare it fairly with difficult baselines, diagnose failures, and be completely reproducible.

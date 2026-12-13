@@ -1,80 +1,114 @@
-This is the official code repository for the paper [Representation Learning for Spatiotemporal Physical Systems](https://arxiv.org/abs/2603.13227).
+# Active-Matter JEPA Anti-Collapse Project
 
-## Installation
+This repository studies label-free anti-collapse objectives for a
+Joint-Embedding Predictive Architecture (JEPA) trained on The Well
+`active_matter` dataset. The encoder never receives the physical parameters
+alpha or zeta during representation learning. Frozen embeddings are evaluated
+with the protected course `score.py` using linear and k-nearest-neighbor
+regression.
 
-**Requirements:** Python 3.10+, PyTorch 2.0+ with CUDA.
+## Research question and current result
 
-Clone the repository and install dependencies:
+Can global, local, transition-aware, and site-level regularization preserve
+physically useful active-matter information better than prediction-only,
+VICReg, and SIGReg baselines under a matched architecture and compute budget?
 
-```bash
-git clone https://github.com/your-org/physics_jepa_public
-cd physics_jepa_public
-pip install torch torchvision einops omegaconf wandb tqdm h5py psutil scikit-learn timm the-well
-pip install -e .
-```
+The completed 5,000-update confirmation uses seeds 42--44. Site-VICReg is the
+strongest frozen representation on validation: linear mean MSE is
+`0.2328 +/- 0.0195` and kNN mean MSE is `0.2507 +/- 0.0234`, compared with
+VICReg's `0.3706 +/- 0.0072` and `0.3864 +/- 0.0192`. It also has substantially
+healthier pooled geometry than hierarchical SIGReg. Site-VICReg's raw latent
+prediction MSE is higher on independently noise-augmented validation windows;
+a clean, scale-normalized prediction audit distinguishes a genuine prediction
+failure from noise and latent-scale effects. No protected-test score was used
+for selection.
 
-### Environment setup
+Site-VICReg seed 44 is the frozen final artifact under the recorded validation
+rule. Its single protected-test evaluation produced linear mean MSE `0.2422`
+and kNN mean MSE `0.2990`. Baseline comparisons remain validation-only because
+no baseline was scored on test. See
+[deliverables/METRICS.md](deliverables/METRICS.md) for the evidence and
+[deliverables/FINAL_TEST_RECEIPT.md](deliverables/FINAL_TEST_RECEIPT.md) for
+the exact receipt and hashes.
 
-Edit `scripts/env_setup.sh` to activate your virtual environment and set the path to [The Well](https://github.com/PolymathicAI/the_well) datasets. This file is sourced automatically by all scripts. The `THE_WELL_DATA_DIR` variable is required by all training and finetuning scripts that use The Well data.
+## Repository map
 
-## Training
-
-### 1. JEPA pretraining
-
-Pretrain a convolutional JEPA encoder on a physics dataset using the scripts in `scripts/<dataset>/`:
-
-| Dataset | Script |
+| Path | Purpose |
 |---|---|
-| Shear flow | `scripts/shear_flow/run_train_jepa.sh` |
-| Rayleigh-Bénard | `scripts/rayleigh_benard/run_train_jepa.sh` |
-| Active matter | `scripts/active_matter/run_train_jepa.sh` |
+| `physics_jepa/` | Models, training, checkpointing, diagnostics, and losses |
+| `configs/` | Dataset/model configuration and controlled experiment plans |
+| `jobs/` | Slurm entry points for training, extraction, scoring, and diagnostics |
+| `scripts/` | Submission, validation, plotting, and packaging utilities |
+| `tests/` | Unit, integration, contract, and pipeline tests |
+| `deliverables/` | Active report, video, metrics, and submission documents |
+| `docs/` | Planning, mathematical, operational, and archived notes |
+| `ENV.md` | Authoritative environment and execution record |
+| `score.py` | Protected official validation/test scorer; do not modify |
 
-Config fields `out_path` and `cache_path` control where checkpoints and dataset caches are written. Key training hyperparameters (learning rate, number of epochs, noise level, etc.) are set in the `train:` block of the corresponding config. Config fields can be overridden from the command line by passing `key=value` arguments to the script, e.g.:
+Start with [docs/README.md](docs/README.md) for document status and
+[deliverables/README.md](deliverables/README.md) for submission materials.
+The current gated follow-up plan is
+[deliverables/ARCHITECTURE_EXPERIMENTS.md](deliverables/ARCHITECTURE_EXPERIMENTS.md);
+superseded research plans are retained under `docs/archive/` as provenance.
 
-```bash
-scripts/shear_flow/run_train_jepa.sh train.num_epochs=10 train.lr=5e-4
-```
+## Local verification
 
-### 2. VideoMAE finetuning (baseline)
-
-Fine-tune a pretrained [VideoMAE](https://github.com/MCG-NJU/VideoMAE) backbone for physical parameter estimation. Set the `CHECKPOINT_PATH` environment variable to the pretrained VideoMAE checkpoint and run the appropriate script:
-
-| Dataset | Script |
-|---|---|
-| Shear flow | `scripts/shear_flow/run_finetune_videomae.sh` |
-| Rayleigh-Bénard | `scripts/rayleigh_benard/run_finetune_videomae.sh` |
-| Active matter | `scripts/active_matter/run_finetune_videomae.sh` |
-
-### 3. JEPA finetuning (parameter estimation)
-
-Fine-tune a pretrained JEPA encoder for physical parameter estimation. Set `CHECKPOINT_PATH` to a saved encoder checkpoint and run the appropriate script:
-
-| Dataset | Script |
-|---|---|
-| Shear flow | `scripts/shear_flow/run_finetune_jepa.sh` |
-| Rayleigh-Bénard | `scripts/rayleigh_benard/run_finetune_jepa.sh` |
-| Active matter | `scripts/active_matter/run_finetune_jepa.sh` |
-
-The same configs used for pretraining are reused here; the `ft:` block controls finetuning hyperparameters. A multi-GPU variant is available at `scripts/shear_flow/run_finetune_jepa_ddp.sh`.
-
-## Baselines
-
-### 4. DISCO finetuning
-
-[DISCO](https://arxiv.org/abs/2401.09246) is a latent-space parameter estimation baseline. It operates on precomputed DISCO latent representations rather than raw data. Pass the path to a directory of DISCO inference outputs as the first argument:
+From the repository root:
 
 ```bash
-scripts/run_finetune_disco.sh /path/to/disco_inference_shear_flow
+python -m pytest -q
+python scripts/local_preflight.py --device auto --steps 2
 ```
 
-The data directory name must match one of the dataset keys in `physics_jepa/baselines/disco.py` (e.g. `disco_inference_shear_flow`, `disco_inference_rayleigh_benard`, `disco_inference_active_matter`).
+The preflight uses synthetic data and validates the software path only. It is
+not scientific evidence and does not replace an A100 smoke run.
 
-### 5. MPP finetuning
+## NYU Burst workflow
 
-Fine-tune a pretrained [MPP](https://github.com/PolymathicAI/multiple_physics_pretraining) (Multiple Physics Pretraining) model for physical parameter estimation. Pass the dataset name and path to a pretrained MPP checkpoint:
+Open an Open OnDemand terminal, then run:
 
 ```bash
-scripts/run_mpp_param_estimation.sh shear_flow /path/to/MPP_AViT_Ti
+cd /scratch/mjb9467/project
+source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
+conda activate project
+source /scratch/mjb9467/env.sh
+
+./scripts/ood_update.sh
+./scripts/training_status.sh
 ```
 
-`--dataset_name` should match the corresponding dataset directory name in `THE_WELL_DATA_DIR`. The checkpoint save directory can be controlled via the `CHECKPOINT_DIR` environment variable (defaults to `./checkpoints`).
+See [docs/reference/NYU_PIPELINE.md](docs/reference/NYU_PIPELINE.md) for the
+complete workflow. Training, extraction, and scoring belong in Slurm jobs;
+large checkpoints, embeddings, datasets, and logs remain under
+`/scratch/mjb9467/fall26` and are not committed.
+
+The current read-only prediction comparison is submitted with:
+
+```bash
+bash scripts/submit_clean_prediction_audit.sh
+```
+
+The optional predictor-calibration diagnostic freezes the confirmed seed-44
+encoder, trains only its predictor on clean training windows, verifies the
+encoder bit-for-bit, and schedules matched before/after clean audits:
+
+```bash
+bash scripts/submit_predictor_calibration.sh
+```
+
+Predictor calibration is diagnostic only: it cannot improve or replace the
+frozen encoder artifact used by the official probes.
+
+## Scientific safeguards
+
+- Never use alpha or zeta in representation training.
+- Keep the official train/validation/test splits fixed.
+- Select methods and checkpoints using validation only.
+- Run held-out test scoring only after the method is frozen.
+- Keep exported embeddings at or below 1024 dimensions.
+- Preserve prediction-only, VICReg, and SIGReg baselines.
+- Rerun all baselines if the core encoder or predictor changes.
+- Report probe performance and label-free collapse diagnostics separately.
+
+The frozen baseline record is in
+[docs/reference/BASELINE_MANIFEST.md](docs/reference/BASELINE_MANIFEST.md).

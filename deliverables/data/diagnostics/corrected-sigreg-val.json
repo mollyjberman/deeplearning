@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "source": "verified cluster output",
+  "summary": {
+    "numerical_rank": 128,
+    "effective_rank_rankme": 1.213,
+    "participation_ratio": 2.556,
+    "coordinate_std_mean": 0.00012,
+    "covariance_offdiag_ratio": 0.982
+  },
+  "records": [
+    {
+      "method": "corrected-sigreg",
+      "seed": 42,
+      "split": "val",
+      "checkpoint": "recorded in METRICS.md",
+      "step": 160
+    }
+  ]
+}
+

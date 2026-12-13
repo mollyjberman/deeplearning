@@ -1,5 +1,9 @@
 # Implementation Plan
 
+> Historical engineering plan retained for provenance. Many numbered steps are
+> complete or superseded. Current operations live in `scripts/README.md` and
+> `docs/reference/NYU_PIPELINE.md`.
+
 ## Active-Matter JEPA Anti-Collapse Project
 
 This document turns

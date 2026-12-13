@@ -41,12 +41,14 @@ decision state.
 | `tests/` | Unit, integration, contract, and pipeline tests |
 | `deliverables/` | Active report, video, metrics, and submission documents |
 | `docs/` | Planning, mathematical, operational, and archived notes |
-| `RESEARCH_ROADMAP.md` | Prioritized post-confirmation research ideas |
 | `ENV.md` | Authoritative environment and execution record |
 | `score.py` | Protected official validation/test scorer; do not modify |
 
 Start with [docs/README.md](docs/README.md) for document status and
 [deliverables/README.md](deliverables/README.md) for submission materials.
+The current gated follow-up plan is
+[deliverables/ARCHITECTURE_EXPERIMENTS.md](deliverables/ARCHITECTURE_EXPERIMENTS.md);
+superseded research plans are retained under `docs/archive/` as provenance.
 
 ## Local verification
 

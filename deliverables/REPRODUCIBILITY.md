@@ -37,25 +37,31 @@ The exact current loss and gradient paths are documented in
   unchanged downstream scorer.
 - No test score is requested by the short-run evaluation workflow.
 
-## Training jobs
+## Recorded training jobs
 
-| Method | Job ID | Seed | Updates | Resolution | Checkpoint SHA-256 |
-|---|---:|---:|---:|---:|---|
-| Prediction-only | 73536 | 42 | 160 | 224 | Pending archive lookup |
-| VICReg | 73463 | 42 | 160 | 224 | Pending archive lookup |
-| Legacy SIGReg | 73464 | 42 | 160 | 224 | Pending archive lookup |
-| Corrected SIGReg | 73537 | 42 | 160 | 224 | Pending archive lookup |
-| Hierarchical SIGReg | 73466 | 42 | 160 | 224 | Pending archive lookup |
+| Method | Job IDs | Seeds | Updates | Resolution |
+|---|---|---|---:|---:|
+| Prediction-only pilot | 73536 | 42 | 160 | 224 |
+| VICReg pilot | 73463 | 42 | 160 | 224 |
+| Legacy SIGReg pilot | 73464 | 42 | 160 | 224 |
+| Corrected SIGReg pilot | 73537 | 42 | 160 | 224 |
+| Hierarchical SIGReg pilot | 73466 | 42 | 160 | 224 |
+| Hierarchical confirmation | 74800, 74801, 74802 | 42, 43, 44 | 5,000 | 224 |
+| VICReg confirmation | 74803, 74804, 74805 | 42, 43, 44 | 5,000 | 224 |
+| Site-VICReg confirmation | 75365, 75367, 75369 | 42, 43, 44 | 5,000 | 224 |
+
+Checkpoint hashes are machine-generated from the final scratch contents by
+`archive_reproducibility.sh`; they are not duplicated manually in this tracked
+document. The seed-44 Site-VICReg checkpoint is the provisional final source:
+`confirm-site-vicreg-1p0-s44-75369/checkpoint-000005000.pt`.
 
 ## Artifact record
 
-| Method | Artifact | SHA-256 | Scorer receipt |
-|---|---|---|---|
-| Prediction-only | `short-prediction-only-s42.npz` | Pending archive | Saved validation score table |
-| VICReg | `short-vicreg-s42.npz` | Pending archive | Saved validation score table |
-| Legacy SIGReg | `short-legacy-sigreg-s42.npz` | Pending archive | Saved validation score table |
-| Corrected SIGReg | `short-corrected-sigreg-s42.npz` | Pending archive | Saved validation score table |
-| Hierarchical SIGReg | `short-hierarchical-s42.npz` | Pending archive | Saved validation score table |
+Validation artifacts remain under `/scratch/mjb9467/fall26/artifacts` and
+`/scratch/mjb9467/fall26/validation-artifacts`. Their hashes and scorer outputs
+are generated into `/scratch/mjb9467/fall26/reproducibility/` after the final
+queued jobs finish. The tracked numerical source of truth is `METRICS.md`; raw
+NPZ files and repeated hash ledgers are intentionally not committed.
 
 ## Compute accounting fields
 

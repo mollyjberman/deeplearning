@@ -1,4 +1,9 @@
-# High-upside follow-up research ideas
+# Archived high-upside follow-up research ideas
+
+> Historical planning document. Dual-head and trajectory-code pilots described
+> here were later completed and did not pass their controls. The active result
+> ledger is `deliverables/METRICS.md`; the current gated follow-up plan is
+> `deliverables/ARCHITECTURE_EXPERIMENTS.md`.
 
 These are post-submission research directions motivated by the current validation
 result: hierarchical regularization gives the strongest linear probe, while

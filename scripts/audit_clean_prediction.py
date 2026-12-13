@@ -46,9 +46,11 @@ class StreamingPredictionMetrics:
 
         flat_prediction = prediction.flatten(1)
         flat_target = target.flatten(1)
-        self.cosine_sum += F.cosine_similarity(
-            flat_prediction, flat_target, dim=1, eps=1e-12
-        ).sum().item()
+        self.cosine_sum += (
+            F.cosine_similarity(flat_prediction, flat_target, dim=1, eps=1e-12)
+            .sum()
+            .item()
+        )
         self.samples += target.shape[0]
 
         channel_dims = (0,) + tuple(range(2, target.ndim))
@@ -77,7 +79,9 @@ class StreamingPredictionMetrics:
             - (self.channel_target_sum / self.channel_count).square()
         )
         channel_mse = self.channel_sse / self.channel_count
-        standardized_mse = (channel_mse / channel_variance.clamp_min(1e-12)).mean().item()
+        standardized_mse = (
+            (channel_mse / channel_variance.clamp_min(1e-12)).mean().item()
+        )
         return {
             "mse": mse,
             "target_variance": target_variance,
@@ -110,7 +114,11 @@ def load_models(checkpoint_path, cfg, device):
 
 
 def pad_time(tensor):
-    return F.pad(tensor, (0, 0, 0, 0, 0, 4 - tensor.shape[2])) if tensor.shape[2] < 4 else tensor
+    return (
+        F.pad(tensor, (0, 0, 0, 0, 0, 4 - tensor.shape[2]))
+        if tensor.shape[2] < 4
+        else tensor
+    )
 
 
 def parse_args():

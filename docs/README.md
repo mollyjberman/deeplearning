@@ -7,9 +7,9 @@ historical planning material.
 
 - [`../deliverables/`](../deliverables/README.md): report, video, metrics,
   reproducibility record, and submission checklist.
-- [`../RESEARCH_ROADMAP.md`](../RESEARCH_ROADMAP.md): prioritized experiments
-  to consider after fixed-architecture confirmation.
 - [`../ENV.md`](../ENV.md): required environment and execution record.
+- [`../deliverables/ARCHITECTURE_EXPERIMENTS.md`](../deliverables/ARCHITECTURE_EXPERIMENTS.md):
+  current gated follow-up experiments and promotion rules.
 
 ## Reference
 
@@ -30,10 +30,20 @@ historical planning material.
 
 ## Archive
 
+See [`archive/README.md`](archive/README.md) for the archive contract and full
+inventory.
+
 - [`archive/FINAL_REPORT_DRAFT.md`](archive/FINAL_REPORT_DRAFT.md): superseded
   report draft.
 - [`archive/VIDEO_OUTLINE.md`](archive/VIDEO_OUTLINE.md): superseded five-minute
   outline. The active four-minute script is in `deliverables/VIDEO_SCRIPT.md`.
+- [`archive/RESEARCH_ROADMAP.md`](archive/RESEARCH_ROADMAP.md): original
+  post-confirmation roadmap; several proposed pilots were subsequently run.
+- [`archive/RESEARCH_VARIANTS.md`](archive/RESEARCH_VARIANTS.md): historical
+  exploratory-variant plan and early results, superseded by `METRICS.md`.
+- `archive/*-snapshot.pdf`: generated snapshots retained for provenance. Their
+  Markdown sources in `deliverables/` are authoritative and must be regenerated
+  before distribution.
 
 Do not copy runtime logs or binary artifacts into this directory. Preserve them
 under `/scratch/mjb9467/fall26` and record only small, reviewable evidence in

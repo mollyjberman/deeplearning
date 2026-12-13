@@ -66,7 +66,9 @@ def main():
     encoder_hash_before = state_fingerprint(encoder_before)
     if any(parameter.requires_grad for parameter in encoder.parameters()):
         raise RuntimeError("encoder must be frozen before calibration")
-    trainable = [parameter for parameter in predictor.parameters() if parameter.requires_grad]
+    trainable = [
+        parameter for parameter in predictor.parameters() if parameter.requires_grad
+    ]
     if not trainable:
         raise RuntimeError("predictor has no trainable parameters")
 
@@ -82,9 +84,7 @@ def main():
         persistent_workers=args.num_workers > 0,
         generator=generator,
     )
-    optimizer = torch.optim.AdamW(
-        trainable, lr=args.lr, weight_decay=args.weight_decay
-    )
+    optimizer = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=args.weight_decay)
     losses = []
     iterator = iter(loader)
     predictor.train()
@@ -116,8 +116,8 @@ def main():
     encoder_hash_after = state_fingerprint(encoder_after)
     if encoder_hash_before != encoder_hash_after:
         raise RuntimeError("frozen encoder changed during predictor calibration")
-    for name in encoder_before:
-        if not torch.equal(encoder_before[name], encoder_after[name]):
+    for name, tensor_before in encoder_before.items():
+        if not torch.equal(tensor_before, encoder_after[name]):
             raise RuntimeError(f"frozen encoder tensor changed: {name}")
 
     original = torch.load(args.checkpoint, map_location="cpu", weights_only=False)

@@ -1,23 +1,25 @@
-# Hierarchical Anti-Collapse Regularization for Physical JEPA Representations
+# Site-Level Anti-Collapse Regularization for Physical JEPA Representations
 
-> Deadline draft. Replace every `TBD` with verified evidence. Smoke-test losses
-> are not scientific results, and test metrics must not guide model selection.
+> Active report source. Validation remains open only for the recorded clean
+> prediction audits; the protected test split has not been used for selection.
 
 ## Abstract
 
 We study label-free representation learning for active-matter dynamics with a
 Joint-Embedding Predictive Architecture (JEPA). The encoder is trained without
 the physical parameters alpha and zeta. We compare prediction-only training,
-VICReg, the supplied legacy SIGReg implementation, corrected SIGReg, and a
-hierarchical regularizer that separately constrains pooled, local, and dynamic
-latent views. Under a matched 160-update, 224-resolution preliminary budget,
-hierarchical SIGReg gives the lowest validation linear-probe mean MSE,
-**0.2283**, compared with **0.3063** for the strongest required baseline,
-VICReg. However, pooled embedding diagnostics show a centered participation
-ratio of only **1.032** for hierarchical SIGReg versus **3.194** for VICReg.
-These short fixed-budget results assess early representation quality rather
-than full convergence and show that parameter accessibility and dimensional
-non-collapse are distinct.
+VICReg, supplied and corrected SIGReg controls, hierarchical SIGReg, and a
+Site-VICReg extension that regularizes sampled latent sites. In matched
+5,000-update confirmations over seeds 42--44, Site-VICReg obtains validation
+linear mean MSE `0.2328 +/- 0.0195` and kNN mean MSE
+`0.2507 +/- 0.0234`, improving VICReg's `0.3706 +/- 0.0072` and
+`0.3864 +/- 0.0192`. Its pooled effective rank is `47.258 +/- 1.061`, compared
+with `15.372 +/- 1.433` for VICReg and `2.861 +/- 0.115` for hierarchical
+SIGReg. Site-VICReg also has higher raw latent prediction MSE on independently
+noise-augmented validation windows. Because that measure is confounded by
+unpredictable target noise and latent scale, we treat it as a prediction caveat
+and audit clean normalized prediction separately. No protected-test result
+influenced model development or selection.
 
 ## 1. Problem and constraints
 
@@ -53,7 +55,7 @@ projection state in checkpoints, and matches sliced empirical characteristic
 functions to a standard Gaussian. Legacy behavior remains a named control so
 the repair is not presented as the proposed contribution.
 
-### 2.3 Hierarchical anti-collapse objective
+### 2.3 Hierarchical and Site-VICReg objective
 
 The proposed objective adds independently weighted global, local, and dynamic
 views to latent prediction. Global SIGReg acts on one pooled vector per window.
@@ -66,6 +68,12 @@ augmentation noise also contributes to these transitions, so the present
 results establish transition sensitivity under augmentation rather than
 isolating physical motion; a matched zero-noise sensitivity run is required
 for the stronger interpretation.
+
+Site-VICReg adds variance and covariance regularization over 256 matched latent
+sites from the prediction and target tensors. The full confirmed objective and
+its gradient paths are specified in `METHOD_DEFINITION.md`. This site-level
+term is the project extension that produced the confirmed probe and geometry
+improvements; the underlying VICReg formulas remain credited baseline work.
 
 ### 2.4 Relation to SVReg
 
@@ -195,9 +203,10 @@ embeddings, unique sample IDs, and the 1024-dimensional limit before an atomic
 NPZ write. Job IDs, validation receipts, per-seed confirmation results, and
 artifact hashes are recorded in `METRICS.md`. Hierarchical seed 43 was
 temporarily frozen before validation was reopened, but no protected-test score
-was accessed and that choice is no longer current. Final selection must wait
-for the preregistered pending pilots or explicitly close the candidate set
-using validation evidence only.
+was accessed and that choice is no longer current. Site-VICReg seed 44 is the
+provisional candidate under the recorded selection rule. Final selection waits
+only for the registered clean-prediction and predictor-calibration audits
+before the candidate set is explicitly closed using validation evidence.
 
 ## 7. Limitations and conclusion
 

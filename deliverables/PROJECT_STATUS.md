@@ -90,4 +90,5 @@ No held-out test score has been requested.
    and submit the required package.
 
 Detailed evidence is in `METRICS.md`, `REPRODUCIBILITY.md`,
-`RESEARCH_VARIANTS.md`, and `/scratch/mjb9467/fall26`.
+`ARCHITECTURE_EXPERIMENTS.md`, and `/scratch/mjb9467/fall26`. The superseded
+research-variant plan is retained under `docs/archive/`.

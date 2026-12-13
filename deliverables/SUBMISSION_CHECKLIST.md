@@ -13,7 +13,11 @@
 
 ## Experiments
 
-- [ ] All five matched training jobs completed successfully.
+- [x] Required short-run baseline matrix completed successfully.
+- [x] Hierarchical, VICReg, and Site-VICReg confirmations completed for seeds
+  42--44 at 5,000 updates.
+- [ ] Registered clean-prediction and predictor-calibration audits completed or
+  were explicitly excluded before validation closed.
 - [ ] Every selected checkpoint is readable and finite.
 - [ ] Deterministic embeddings contain every expected ID exactly once.
 - [ ] Official validation scorer accepted all artifacts.
@@ -27,8 +31,10 @@
 - [ ] Short runs are labeled as short fixed-budget experiments.
 - [ ] All methods share data, architecture, seed, update budget, and pooling.
 - [ ] Alpha and zeta were excluded from representation training.
-- [ ] Point estimates are not overstated given the single-seed limitation.
-- [ ] SVReg is cited as new related work, not claimed as an evaluated baseline.
+- [ ] Pilot point estimates are labeled single-seed and confirmation results
+  report three-seed mean and sample standard deviation.
+- [ ] VICReg, SIGReg, JEPA, and related anti-collapse work are cited without
+  claiming their underlying criteria as project inventions.
 
 ## Reproducibility
 
@@ -44,7 +50,8 @@
 
 ## Report and video
 
-- [ ] Every `TBD` in `FINAL_REPORT.md` is resolved.
+- [ ] No placeholder, stale pending-job claim, or provisional selection
+  language remains in the final exported report.
 - [ ] Metrics agree across report, video, receipts, and `METRICS.md`.
 - [ ] Report meets the required ICML style and page limit after export.
 - [ ] Video stays within the four-minute duration.

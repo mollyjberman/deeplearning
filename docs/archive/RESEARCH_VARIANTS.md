@@ -1,4 +1,8 @@
-# Research variants
+# Archived research variants
+
+> Historical plan and early result record. It is retained for provenance but
+> is not a current status document. Use `deliverables/METRICS.md` and
+> `deliverables/PROJECT_STATUS.md` for verified outcomes.
 
 These are exploratory, label-free variants added after the deadline extension.
 They do not replace the required baseline matrix, and they use the same seed,

@@ -12,10 +12,15 @@ All human-facing deliverables are maintained as Markdown until final export.
 - [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
 - [METHOD_DEFINITION.md](METHOD_DEFINITION.md): exact objective, tensors, sampling, coefficients, and gradient paths.
 - [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): final freeze and submission checks.
-- [RESEARCH_VARIANTS.md](RESEARCH_VARIANTS.md): three exploratory objectives and controls.
+- [ARCHITECTURE_EXPERIMENTS.md](ARCHITECTURE_EXPERIMENTS.md): gated follow-up
+  experiments and matched-control requirements.
 - [BRIGHTSPACE_SUBMISSION.md](BRIGHTSPACE_SUBMISSION.md): December 13 package for team audit.
 
 Machine-readable manifests, artifacts, checkpoints, and scorer receipts remain
 in their native TSV, NPZ, TXT, and PT formats. Those files are evidence used by
 the Markdown deliverables; converting binary or tabular runtime artifacts into
 Markdown would make them unusable by the official tools.
+
+Generated PDFs are not tracked as active deliverables because they become
+stale when their Markdown sources change. Historical PDF snapshots are kept in
+`docs/archive/`; regenerate final PDFs only after validation closes.

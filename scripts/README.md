@@ -9,6 +9,7 @@
 | `local_preflight.py` | Dataset-free end-to-end software check |
 | `compute_diagnostics.py` | Label-free diagnostics for one embedding artifact |
 | `archive_compute_accounting.sh` | Archive Slurm usage, restarts, manifests, and GPU-memory evidence |
+| `archive_reproducibility.sh` | Archive source, environment, scorer, checkpoint, artifact, and test-procedure evidence |
 | `extract_embeddings.py` | Deterministic frozen-encoder artifact export |
 | `plot_validation_summary.py` | Rebuild tracked validation figures |
 | `finalize_audit_submission.sh` | Guarded final artifact and one-time test receipt |

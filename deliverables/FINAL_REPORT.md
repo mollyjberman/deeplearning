@@ -209,6 +209,22 @@ using validation evidence only.
 - Research variants remain exploratory until matched scoring and diagnostics
   complete; they do not retroactively alter the required baseline comparison.
 - Test metrics are reported only after the selection rule is frozen.
+- Repeated inspection of validation scores across many pilots creates
+  selection bias; the final validation result is not an untouched estimate.
+- Only three seeds were used for the long confirmation.
+- Windows and latent sites drawn from the same physical trajectory are
+  correlated, so they are not independent samples.
+- Zeta remains harder to recover than alpha for every leading confirmed model.
+- Some older exploratory runs predate component-level prediction logging and
+  cannot support the same loss-decomposition audit.
+- Site-VICReg's best frozen representation initially has poor JEPA prediction
+  fidelity; improved probe scores alone do not resolve that failure.
+- Burst provisioning produced many environment-retrieval requeues and delayed
+  starts. Restart counts are preserved separately from useful training time.
+- Flow routing was exploratory and was not calibrated against a physical flow
+  estimator or ground-truth transport field.
+- Dual-head controls were not expanded to multiple seeds or full
+  architecture-matched baselines after the pilot remained severely low-rank.
 
 The confirmed result is a reproducible tradeoff rather than a universal win.
 Hierarchical SIGReg is the strongest latent predictor but concentrates global

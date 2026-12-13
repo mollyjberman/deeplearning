@@ -10,6 +10,7 @@ All human-facing deliverables are maintained as Markdown until final export.
 - [PRESENTATION_PLAN.md](PRESENTATION_PLAN.md): six-slide build and recording checklist.
 - [METRICS.md](METRICS.md): official validation metrics and experiment ledger.
 - [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
+- [METHOD_DEFINITION.md](METHOD_DEFINITION.md): exact objective, tensors, sampling, coefficients, and gradient paths.
 - [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): final freeze and submission checks.
 - [RESEARCH_VARIANTS.md](RESEARCH_VARIANTS.md): three exploratory objectives and controls.
 - [BRIGHTSPACE_SUBMISSION.md](BRIGHTSPACE_SUBMISSION.md): December 13 package for team audit.

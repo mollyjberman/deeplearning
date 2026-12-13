@@ -1,5 +1,8 @@
 # Reproducibility record
 
+The exact current loss and gradient paths are documented in
+[METHOD_DEFINITION.md](METHOD_DEFINITION.md).
+
 ## Source
 
 - Repository remote: `git@github.com:mollyjberman/deeplearning.git`
@@ -38,21 +41,21 @@
 
 | Method | Job ID | Seed | Updates | Resolution | Checkpoint SHA-256 |
 |---|---:|---:|---:|---:|---|
-| Prediction-only | 73536 | 42 | 160 | 224 | TBD |
-| VICReg | 73463 | 42 | 160 | 224 | TBD |
-| Legacy SIGReg | 73464 | 42 | 160 | 224 | TBD |
-| Corrected SIGReg | 73537 | 42 | 160 | 224 | TBD |
-| Hierarchical SIGReg | 73466 | 42 | 160 | 224 | TBD |
+| Prediction-only | 73536 | 42 | 160 | 224 | Pending archive lookup |
+| VICReg | 73463 | 42 | 160 | 224 | Pending archive lookup |
+| Legacy SIGReg | 73464 | 42 | 160 | 224 | Pending archive lookup |
+| Corrected SIGReg | 73537 | 42 | 160 | 224 | Pending archive lookup |
+| Hierarchical SIGReg | 73466 | 42 | 160 | 224 | Pending archive lookup |
 
 ## Artifact record
 
 | Method | Artifact | SHA-256 | Scorer receipt |
 |---|---|---|---|
-| Prediction-only | `short-prediction-only-s42.npz` | TBD | TBD |
-| VICReg | `short-vicreg-s42.npz` | TBD | TBD |
-| Legacy SIGReg | `short-legacy-sigreg-s42.npz` | TBD | TBD |
-| Corrected SIGReg | `short-corrected-sigreg-s42.npz` | TBD | TBD |
-| Hierarchical SIGReg | `short-hierarchical-s42.npz` | TBD | TBD |
+| Prediction-only | `short-prediction-only-s42.npz` | Pending archive | Saved validation score table |
+| VICReg | `short-vicreg-s42.npz` | Pending archive | Saved validation score table |
+| Legacy SIGReg | `short-legacy-sigreg-s42.npz` | Pending archive | Saved validation score table |
+| Corrected SIGReg | `short-corrected-sigreg-s42.npz` | Pending archive | Saved validation score table |
+| Hierarchical SIGReg | `short-hierarchical-s42.npz` | Pending archive | Saved validation score table |
 
 ## Compute accounting fields
 
@@ -90,6 +93,23 @@ reported as unavailable, not reconstructed from allocation limits.
 
 Follow `ENV.md` to archive Python, PyTorch, CUDA, installed requirements, GPU
 model, resolved Hydra configuration, and the relevant Slurm stdout/stderr.
+
+After the final validation jobs finish, archive the evidence with:
+
+```bash
+cd /scratch/mjb9467/project
+source /scratch/mjb9467/miniforge3/etc/profile.d/conda.sh
+conda activate project
+source /scratch/mjb9467/env.sh
+bash scripts/archive_compute_accounting.sh
+bash scripts/archive_reproducibility.sh
+```
+
+The second command preserves manifests, current Git identity/history, source
+and official-scorer fingerprints, checkpoint and artifact hashes, the Conda
+environment, `pip freeze`, a Slurm-log index, compute accounting, and the
+single-use final test procedure under
+`/scratch/mjb9467/fall26/reproducibility/`. It does not invoke the test scorer.
 
 ## Statement of contributions
 

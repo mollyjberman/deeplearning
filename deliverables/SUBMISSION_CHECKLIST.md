@@ -37,6 +37,10 @@
 - [ ] Requirements and environment details are archived.
 - [ ] Slurm logs and scorer receipts are preserved.
 - [ ] Backbone weights and evaluation code are included or linked.
+- [ ] `archive_compute_accounting.sh` was rerun after the final queued job.
+- [ ] `archive_reproducibility.sh` completed in the project Conda environment.
+- [ ] Official scorer, checkpoints, artifacts, and frozen `audit.npz` hashes are retained.
+- [ ] The protected test scorer was invoked only after the validation freeze.
 
 ## Report and video
 

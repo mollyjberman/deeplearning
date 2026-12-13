@@ -6,6 +6,13 @@ Any architecture change promoted beyond a pilot must be compared with
 hierarchical SIGReg and VICReg using the same new architecture, seed, update
 budget, pooling, and validation scorer.
 
+The completed post-freeze trajectory sensitivity is not an architecture
+experiment, but it sharpens the target: after equal-weighting 24 trajectories,
+Site-VICReg remains tied with hierarchical SIGReg on linear recovery and
+clearly better on kNN, while outperforming VICReg on both probes. Future
+architectures should therefore improve predictive alignment without giving up
+the verified neighborhood and geometry gains.
+
 ## 1. Separate global and dynamic projection heads
 
 **Why:** Current results show a tradeoff: hierarchical SIGReg gives the best

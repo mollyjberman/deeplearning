@@ -41,3 +41,8 @@ MSE `0.2422` and kNN mean MSE `0.2990`. The artifact, test output, and hash
 record were downloaded and preserved. See `FINAL_TEST_RECEIPT.md` for the
 verbatim receipt and fingerprints. The remaining action is uploading those
 files with the final video.
+
+The later 24-cluster trajectory-grouped validation sensitivity is post-hoc and
+does not alter the artifact, receipt, or upload set. It strengthens the
+validation comparison with VICReg and the hierarchical kNN comparison while
+leaving the hierarchical linear comparison as a tie.

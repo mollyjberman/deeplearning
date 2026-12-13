@@ -28,14 +28,16 @@ verified validation evidence and the completed one-time held-out receipt.
    `figures/presentation/confirmed_result.svg`. This presentation-specific
    figure contains the verified three-seed, 5,000-update validation means,
    geometry callout, direct clean-prediction comparison, and
-   predictor-calibration result. Reveal these sequentially. Use this instead of
+   predictor-calibration result. Add a small footer: “24-trajectory post-hoc:
+   advantage vs VICReg survives; hierarchical linear tied, kNN improved.”
+   Reveal these sequentially. Use this instead of
    displaying the much denser `figures/confirmed_tradeoff` and
    `figures/confirmed_geometry` figures back-to-back.
 6. **Conclusion:** use three large lines only: strongest frozen
    representation; non-collapse is not predictive alignment; predictor
    calibration recovers much of the gap. Put “three seeds; repeated validation
-   selection” in a small footer. Add: “Held-out test: linear 0.2422; kNN
-   0.2990; one post-freeze evaluation.”
+   selection; 24 trajectory clusters post-hoc” in a small footer. Add:
+   “Held-out test: linear 0.2422; kNN 0.2990; one post-freeze evaluation.”
 
 The generated SVG files are preferred for slides because they remain sharp at
 any scale. Matching PNG copies are available for video editors that do not
@@ -66,6 +68,9 @@ python scripts/build_presentation_assets.py
   approximately `0.79` while preserving the encoder bit-for-bit.
 - Final selection: Site-VICReg seed 44, as recorded in
   `FROZEN_SELECTION.md`.
+- Post-hoc trajectory sensitivity: equal-weighting 24 trajectories preserves
+  Site-VICReg's linear and kNN advantage over VICReg, finds a linear tie with
+  hierarchical SIGReg, and preserves a large kNN advantage over hierarchical.
 
 ## Final submission values
 

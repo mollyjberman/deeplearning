@@ -67,6 +67,14 @@ was under-calibrated. Calibration does not change the submitted representation.
 Validation is closed. The one-time held-out test produced linear mean MSE
 `0.2422` and kNN mean MSE `0.2990`; it did not alter the selection.
 
+The post-freeze trajectory-grouped sensitivity check also completed. It
+equal-weighted 24 validation trajectories and used 10,000 paired bootstrap
+draws. Site-VICReg retains clear mean-MSE advantages over VICReg for linear
+(`0.1378 [0.1008, 0.1777]`) and kNN (`0.1357 [0.0710, 0.2149]`) probes. It is
+unresolved from hierarchical SIGReg for linear probes (`0.0026
+[-0.0244, 0.0308]`) and clearly better for kNN (`0.2504
+[0.1568, 0.3538]`). This post-hoc result does not change the frozen model.
+
 ## Assignment compliance
 
 | Requirement | Status |
@@ -81,6 +89,7 @@ Validation is closed. The one-time held-out test produced linear mean MSE
 | Validation-only selection; test reserved until freeze | Satisfied |
 | Checkpoints, requeue, configs, logs, and environment | Implemented |
 | Final `audit.npz` and test receipt | Completed and hash-verified |
+| Equal-trajectory validation sensitivity | Completed and hash-verified |
 | Four-minute video | Pending export/upload |
 
 ## Remaining steps

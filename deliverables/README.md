@@ -12,6 +12,9 @@ All human-facing deliverables are maintained as Markdown until final export.
 - [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md): timed presentation outline and script.
 - [PRESENTATION_PLAN.md](PRESENTATION_PLAN.md): six-slide build and recording checklist.
 - [METRICS.md](METRICS.md): official validation metrics and experiment ledger.
+- [TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md](TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md):
+  completed 24-cluster post-hoc sensitivity design, verified results, and
+  interpretation limits.
 - [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
 - [METHOD_DEFINITION.md](METHOD_DEFINITION.md): exact objective, tensors, sampling, coefficients, and gradient paths.
 - [FROZEN_SELECTION.md](FROZEN_SELECTION.md): final validation-only method,

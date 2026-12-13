@@ -26,6 +26,14 @@ evaluation produced linear mean MSE `0.2422` and kNN mean MSE `0.2990`
 test-set comparison with baselines, which were intentionally not scored on
 test.
 
+Post-freeze equal-trajectory weighting strengthens the validation conclusion.
+Across 24 trajectory clusters and 10,000 paired bootstrap draws, Site-VICReg's
+mean advantage over VICReg is `0.1378 [0.1008, 0.1777]` for linear regression
+and `0.1357 [0.0710, 0.2149]` for kNN. Against hierarchical SIGReg, the linear
+difference is unresolved (`0.0026 [-0.0244, 0.0308]`), while the kNN advantage
+is large (`0.2504 [0.1568, 0.3538]`). Differences are baseline minus
+Site-VICReg. This analysis is post-hoc and cannot alter the frozen submission.
+
 ## What the model is
 
 For context frames `x_c` and target frames `x_t`, the shared encoder `f` and
@@ -129,10 +137,11 @@ diagnostic result, not a different submitted representation.
    but performance is not uniform across the two physical parameters.
 7. **Some ideas were only pilots.** Dual-head and trajectory-code variants did
    not pass their controls and were not expanded into the final claim.
-8. **Grouped sensitivity is post-hoc.** Equal-trajectory weighting and paired
-   trajectory bootstraps can test sensitivity to overlapping windows, but they
-   cannot undo repeated validation selection or replace uncertainty over more
-   training seeds.
+8. **Grouped sensitivity is post-hoc.** The completed equal-trajectory analysis
+   shows that the main VICReg comparison and hierarchical kNN comparison are
+   not driven by unequal overlapping-window counts. It cannot undo repeated
+   validation selection, replace uncertainty over more training seeds, or make
+   trajectories from the same file independent.
 
 ## Assignment compliance
 
@@ -175,7 +184,9 @@ seeds, it gives the strongest overall frozen representation among the evaluated
 methods: it reduces linear and kNN validation MSE by 37.2% and 35.1% relative
 to VICReg, matches hierarchical SIGReg on linear recovery, halves hierarchical
 kNN MSE, and produces a substantially broader and better-conditioned frozen
-embedding. Its disadvantage is weaker latent prediction alignment; however,
+embedding. Equal-trajectory weighting preserves both the VICReg advantage and
+the hierarchical kNN advantage, while confirming that the hierarchical linear
+comparison is a tie at the available resolution. Its disadvantage is weaker latent prediction alignment; however,
 it still beats persistence on a clean audit, and predictor-only calibration
 raises clean skill from about 0.51 to 0.79 without changing the encoder. The
 model remains a JEPA, uses fewer than 100M parameters, uses only the provided

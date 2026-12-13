@@ -21,6 +21,10 @@ noise-augmented validation windows. Because that measure is confounded by
 unpredictable target noise and latent scale, we audit clean normalized
 prediction separately. Site-VICReg beats persistence, and predictor-only
 calibration recovers much of its alignment gap without changing the encoder.
+In a post-freeze analysis that equal-weights 24 trajectories, Site-VICReg's
+linear and kNN advantages over VICReg remain positive under paired cluster
+bootstrap intervals; it remains tied with hierarchical SIGReg on linear probes
+and clearly better on kNN.
 No protected-test result influenced model development or selection. The single
 post-freeze test evaluation of Site-VICReg seed 44 produced linear mean MSE
 `0.2422` and kNN mean MSE `0.2990`.
@@ -115,6 +119,29 @@ than retroactively claimed as an evaluated baseline.
 Values are validation means and sample standard deviations over seeds 42, 43,
 and 44. Alpha and zeta are averaged arithmetically for each aggregate probe.
 The per-seed results and complete pilot ledger are in `METRICS.md`.
+
+### Post-hoc trajectory-grouped sensitivity
+
+After selection and the single protected-test evaluation were frozen, we
+recomputed validation errors by first averaging within each of 24 trajectories
+and then equal-weighting trajectories. Existing train-fitted probes and their
+full-validation hyperparameters were preserved. A 10,000-draw paired trajectory
+bootstrap reports `baseline MSE - Site-VICReg MSE`, so positive values favor
+Site-VICReg.
+
+| Baseline | Probe | Mean difference | 95% percentile interval |
+|---|---|---:|---:|
+| VICReg | Linear | 0.1378 | [0.1008, 0.1777] |
+| VICReg | kNN | 0.1357 | [0.0710, 0.2149] |
+| Hierarchical SIGReg | Linear | 0.0026 | [-0.0244, 0.0308] |
+| Hierarchical SIGReg | kNN | 0.2504 | [0.1568, 0.3538] |
+
+The Site-VICReg advantage over VICReg therefore survives equal-trajectory
+weighting for both probes. Its linear comparison with hierarchical SIGReg is
+unresolved, while its kNN advantage remains large. This sensitivity analysis
+reduces the concern that unequal overlapping-window counts drive the result;
+it does not remove repeated-validation selection bias or make trajectories in
+the same file independent.
 
 ### Held-out test result
 
@@ -247,10 +274,11 @@ in `FROZEN_SELECTION.md`.
 - Only three seeds were used for the long confirmation.
 - Windows and latent sites drawn from the same physical trajectory are
   correlated, so they are not independent samples.
-- A post-freeze, trajectory-grouped validation sensitivity protocol was added
-  to test whether unequal numbers of overlapping windows drive the comparison.
-  It is explicitly post-hoc, cannot alter selection, and does not make
-  trajectories from a shared simulation file independent.
+- A completed post-freeze, trajectory-grouped validation sensitivity analysis
+  shows that the VICReg advantages and hierarchical kNN advantage survive equal
+  weighting of 24 trajectories. It is explicitly post-hoc, cannot alter
+  selection, and does not make trajectories from a shared simulation file
+  independent.
 - Zeta remains harder to recover than alpha for every leading confirmed model.
 - Some older exploratory runs predate component-level prediction logging and
   cannot support the same loss-decomposition audit.
@@ -274,7 +302,10 @@ establishes positive prediction skill, and frozen-encoder calibration supports
 the interpretation that joint optimization explains a large part of the
 remaining gap; it does not prove that interpretation. The completed covariance,
 encoder-only, and ramp pilots do not displace the three-seed confirmed
-candidate.
+candidate. Equal-trajectory weighting supports the comparison with VICReg and
+the kNN comparison with hierarchical SIGReg, while appropriately narrowing the
+linear claim against hierarchical SIGReg to statistical equivalence at the
+available resolution.
 
 ## Statement of Contributions
 

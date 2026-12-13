@@ -28,6 +28,15 @@ but its raw latent prediction fidelity was worse. Predictor-only calibration
 partly repaired that prediction gap without changing the encoder; it is
 diagnostic evidence, not the submitted model.
 
+A completed post-freeze sensitivity analysis equal-weighted 24 validation
+trajectories and used 10,000 paired cluster-bootstrap draws. Site-VICReg's
+mean-MSE advantage over VICReg remained clear for linear probes (`0.1378`, 95%
+interval `[0.1008, 0.1777]`) and kNN (`0.1357`, `[0.0710, 0.2149]`). Against
+hierarchical SIGReg, linear performance remained tied (`0.0026`,
+`[-0.0244, 0.0308]`) while Site-VICReg retained a large kNN advantage
+(`0.2504`, `[0.1568, 0.3538]`). Differences are baseline minus Site-VICReg, so
+positive values favor Site-VICReg.
+
 Seed 44 was frozen by the recorded validation rule. Its single protected-test
 evaluation produced linear MSE `0.2422` and kNN MSE `0.2990`. No baseline was
 opened on test, so baseline comparisons remain validation-only. See
@@ -148,9 +157,9 @@ That job also enforces `--splits train val`. The CPU fallback is
 
 ## 5. Run the post-hoc trajectory sensitivity check
 
-This analysis requires the nine existing confirmation artifacts: three seeds
-each for Site-VICReg, VICReg, and hierarchical SIGReg. It does not retrain,
-open test, or change the frozen selection.
+This completed analysis uses the nine existing confirmation artifacts: three
+seeds each for Site-VICReg, VICReg, and hierarchical SIGReg. It does not
+retrain, open test, or change the frozen selection.
 
 ```bash
 JOB_ID=$(sbatch --parsable \
@@ -166,6 +175,8 @@ Outputs are written to
 `/scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity.{json,md}`.
 The estimand and limitations are defined in
 [deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md](deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md).
+Job `77081` completed successfully and both saved outputs passed their recorded
+SHA-256 checks.
 
 ## 6. Run the post-hoc asymmetric-noise pilot
 
@@ -205,8 +216,9 @@ Use the saved receipt and hashes in `deliverables/FINAL_TEST_RECEIPT.md`.
   update budget, and scorer.
 - Report downstream probes and label-free geometry separately.
 - Describe Site-VICReg as strongest among evaluated methods, not universally.
-- Retain trajectory dependence, three seeds, and repeated validation use as
-  limitations.
+- Retain residual file-level trajectory dependence, three seeds, and repeated
+  validation use as limitations; equal-trajectory weighting reduces but does
+  not eliminate dependence concerns.
 
 The baseline record is in
 [docs/reference/BASELINE_MANIFEST.md](docs/reference/BASELINE_MANIFEST.md), and

@@ -10,6 +10,8 @@ historical planning material.
 - [`../ENV.md`](../ENV.md): required environment and execution record.
 - [`../deliverables/ARCHITECTURE_EXPERIMENTS.md`](../deliverables/ARCHITECTURE_EXPERIMENTS.md):
   current gated follow-up experiments and promotion rules.
+- [`../deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md`](../deliverables/TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md):
+  completed 24-cluster post-hoc sensitivity result and interpretation limits.
 
 ## Reference
 

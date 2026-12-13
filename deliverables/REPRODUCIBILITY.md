@@ -74,6 +74,21 @@ NPZ files and repeated hash ledgers are intentionally not committed.
 The scorer was invoked once after freeze. The verbatim receipt, component
 scores, shapes, and interpretation boundary are in `FINAL_TEST_RECEIPT.md`.
 
+## Post-hoc trajectory sensitivity evidence
+
+- Completed job: `77081` (`COMPLETED`, exit `0:0`, elapsed `00:00:30`).
+- Inputs: nine frozen validation artifacts, three methods by seeds 42--44.
+- Grouping: `file_id:object_id`, 24 validation trajectory clusters.
+- Resampling: 10,000 paired bootstrap draws, seed `20261213`.
+- Outputs:
+  `/scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity.{json,md}`.
+- Hash ledger:
+  `/scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity-sha256.txt`.
+- Verification: both output hashes returned `OK`.
+
+The analysis is validation-only and post-freeze. It did not reopen test or
+change the selected artifact.
+
 ## Compute accounting fields
 
 For every reported run, archive job ID, GPU type/count, elapsed time, restart

@@ -51,3 +51,14 @@ frozen seed-44 artifact and returned test linear mean MSE `0.2422` and kNN mean
 MSE `0.2990`. The selection did not change. The verbatim receipt, component
 metrics, and SHA-256 fingerprints are in
 [FINAL_TEST_RECEIPT.md](FINAL_TEST_RECEIPT.md).
+
+## Post-freeze sensitivity evidence
+
+After the protected evaluation, job `77081` equal-weighted 24 validation
+trajectories and ran 10,000 paired cluster-bootstrap draws. Site-VICReg's mean
+advantage over VICReg remained positive for linear probes (`0.1378`, 95%
+interval `[0.1008, 0.1777]`) and kNN (`0.1357`, `[0.0710, 0.2149]`). Relative
+to hierarchical SIGReg, linear performance remained unresolved (`0.0026`,
+`[-0.0244, 0.0308]`) and the Site-VICReg kNN advantage remained large
+(`0.2504`, `[0.1568, 0.3538]`). This evidence is explicitly post-hoc and does
+not modify the selection or authorize additional test access.

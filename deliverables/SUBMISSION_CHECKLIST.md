@@ -21,6 +21,8 @@
 - [x] Deterministic embeddings contain every expected ID exactly once.
 - [x] Official validation scorer accepted all artifacts.
 - [x] Validation results were copied into `METRICS.md` without transcription errors.
+- [x] The 24-cluster trajectory-grouped sensitivity completed and both saved
+      reports passed their SHA-256 checks.
 - [x] Selection rule and seed-44 checkpoint were frozen before test evaluation.
 - [x] Final test scorer was run no more than required by the brief.
 
@@ -45,6 +47,7 @@
 - [x] `archive_compute_accounting.sh` was rerun after the final queued job.
 - [x] `archive_reproducibility.sh` completed in the project Conda environment.
 - [x] Official scorer, checkpoints, artifacts, and frozen `audit.npz` hashes are retained.
+- [x] Post-hoc grouped-sensitivity JSON, Markdown, and hash ledger are retained.
 - [x] The protected test scorer was invoked only after the validation freeze.
 
 ## Report and video

@@ -10,6 +10,11 @@ recovers much of that gap without changing the encoder. This supports a joint-
 optimization explanation rather than complete loss of predictable information,
 but does not establish that explanation causally.
 
+The completed post-hoc trajectory sensitivity analysis gives all 24 validation
+trajectories equal weight. It preserves the Site-VICReg advantage over VICReg
+for both probes, finds no resolved linear difference from hierarchical SIGReg,
+and preserves a large Site-VICReg kNN advantage over hierarchical SIGReg.
+
 ### Final protected-test result
 
 After validation closed and seed 44 was frozen, the official scorer was run
@@ -91,10 +96,10 @@ exposure count, not a claim that these validation observations are independent.
 This repeated use is why final validation performance is reported as selected
 evidence rather than an untouched generalization estimate.
 
-## Post-hoc trajectory-grouped sensitivity protocol
+## Completed post-hoc trajectory-grouped sensitivity
 
-After the submission was frozen, a non-selective sensitivity analysis was
-specified to test whether overlapping windows drive the comparison. Sample IDs
+After the submission was frozen, a non-selective sensitivity analysis tested
+whether overlapping windows drive the comparison. Sample IDs
 have the form `file_id:object_id:t0`; the training data contract defines
 `file_id:object_id` as one trajectory. The analysis:
 
@@ -107,13 +112,33 @@ have the form `file_id:object_id:t0`; the training data contract defines
 4. uses paired trajectory-bootstrap draws to report baseline-minus-Site-VICReg
    differences and percentile intervals.
 
-This post-hoc analysis cannot alter the selected seed, checkpoint, artifact,
-pooling, or protected-test result. It addresses within-trajectory window
-dependence only; it does not remove repeated-validation bias, supply additional
-training seeds, or guarantee independence between trajectories stored in the
-same file. The executable protocol is
-`scripts/trajectory_grouped_sensitivity.py`; its generated report must be added
-here only after the saved JSON and Markdown outputs have been reviewed.
+The completed analysis contains 24 clusters and 10,000 paired bootstrap draws.
+Differences below are baseline MSE minus Site-VICReg MSE; positive values favor
+Site-VICReg.
+
+| Baseline | Probe | Target | Difference | 95% percentile interval |
+|---|---|---|---:|---:|
+| VICReg | Linear | Alpha | 0.1326 | [0.1009, 0.1633] |
+| VICReg | Linear | Zeta | 0.1430 | [0.0714, 0.2219] |
+| VICReg | Linear | Mean | **0.1378** | **[0.1008, 0.1777]** |
+| VICReg | kNN | Alpha | 0.1867 | [0.1140, 0.2725] |
+| VICReg | kNN | Zeta | 0.0847 | [-0.0094, 0.1889] |
+| VICReg | kNN | Mean | **0.1357** | **[0.0710, 0.2149]** |
+| Hierarchical | Linear | Alpha | -0.0031 | [-0.0147, 0.0089] |
+| Hierarchical | Linear | Zeta | 0.0083 | [-0.0434, 0.0637] |
+| Hierarchical | Linear | Mean | 0.0026 | [-0.0244, 0.0308] |
+| Hierarchical | kNN | Alpha | 0.1095 | [0.0622, 0.1641] |
+| Hierarchical | kNN | Zeta | 0.3914 | [0.2184, 0.5791] |
+| Hierarchical | kNN | Mean | **0.2504** | **[0.1568, 0.3538]** |
+
+Thus Site-VICReg's advantage over VICReg survives equal-trajectory weighting.
+It remains statistically unresolved from hierarchical SIGReg under the linear
+probe but retains a large kNN advantage. The analysis cannot alter the selected
+seed, checkpoint, artifact, pooling, or protected-test result. It addresses
+within-trajectory window dependence only; it does not remove repeated-validation
+bias, supply additional training seeds, or guarantee independence between
+trajectories stored in the same file. Job `77081` completed in 30 seconds, and
+the saved JSON and Markdown reports passed their SHA-256 checks.
 
 ## Experiment contract
 

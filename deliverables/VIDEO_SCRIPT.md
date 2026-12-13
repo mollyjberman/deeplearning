@@ -89,6 +89,8 @@ among the evaluated methods.
 Its linear mean MSE is 0.233, compared with 0.371 for VICReg, and its nearest-
 neighbor MSE is 0.251, compared with 0.386. It raises effective rank from 15.4
 to 47.3 and lowers the condition number from about 854 to 174.
+Equal-weighting 24 validation trajectories preserves both advantages over
+VICReg; hierarchical SIGReg remains tied on linear recovery but worse on kNN.
 
 “But this is not an unqualified win. A clean normalized audit shows that
 hierarchical SIGReg is the strongest latent predictor, followed by VICReg.
@@ -112,8 +114,9 @@ representation: it improves linear recovery relative to VICReg, neighborhood
 regression, and embedding geometry while retaining positive clean prediction
 skill. Predictor-only calibration recovers much of
 the prediction gap without changing the encoder. The evidence is limited to
-three seeds and repeated validation selection, and zeta remains harder than
-alpha. The lesson is that preventing collapse is not enough: a useful JEPA
+three seeds and repeated validation selection; a post-hoc 24-trajectory check
+reduces but does not eliminate dependence concerns, and zeta remains harder
+than alpha. The lesson is that preventing collapse is not enough: a useful JEPA
 representation must preserve physically meaningful variation while remaining
 predictable.”
 
@@ -128,6 +131,7 @@ in the footer without reading it aloud.
 ## Recording checklist
 
 - [x] Final clean audits and calibration are incorporated with verified numbers.
+- [x] Post-hoc trajectory sensitivity is incorporated with its interpretation limits.
 - [x] Final method, seed, artifact hash, and receipt match `audit.npz`.
 - [ ] No training loss is substituted for official probe MSE.
 - [ ] Every plot says validation or test and labels lower MSE as better.

@@ -297,6 +297,14 @@ Outputs are written to:
 /scratch/mjb9467/fall26/posthoc/trajectory-grouped-sensitivity-sha256.txt
 ```
 
+Job `77081` completed successfully over 24 trajectory clusters with 10,000
+paired bootstrap draws, and both saved reports passed their SHA-256 checks.
+Site-VICReg retained mean advantages over VICReg for linear probes (`0.1378`,
+95% interval `[0.1008, 0.1777]`) and kNN (`0.1357`,
+`[0.0710, 0.2149]`). Its linear difference from hierarchical SIGReg was
+unresolved (`0.0026`, `[-0.0244, 0.0308]`), while its kNN advantage was large
+(`0.2504`, `[0.1568, 0.3538]`). Differences are baseline minus Site-VICReg.
+
 This check is post-hoc, validation-only, and cannot change the frozen
 submission. Its estimand and interpretation limits are specified in
 [TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md](TRAJECTORY_GROUPED_SENSITIVITY_PROTOCOL.md).

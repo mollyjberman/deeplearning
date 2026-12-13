@@ -19,6 +19,12 @@ These test values establish held-out performance for the selected model. They
 must not be used to claim a test-set victory over baselines, because baseline
 test artifacts were deliberately not scored.
 
+A later validation-only sensitivity analysis equal-weighted 24 trajectories.
+It preserved Site-VICReg's comparison with VICReg and its kNN comparison with
+hierarchical SIGReg, while leaving the hierarchical linear comparison tied.
+Because it was post-freeze and did not access test, it does not modify this
+receipt or the protected-test interpretation boundary.
+
 ## Receipt and fingerprints
 
 ```text

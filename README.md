@@ -7,16 +7,28 @@ alpha or zeta during representation learning. Frozen embeddings are evaluated
 with the protected course `score.py` using linear and k-nearest-neighbor
 regression.
 
-## Current research question
+## Research question and current result
 
-Can global, local, and transition-aware regularization preserve physically
-useful active-matter information better than prediction-only, VICReg, and
-SIGReg baselines under a matched architecture and compute budget?
+Can global, local, transition-aware, and site-level regularization preserve
+physically useful active-matter information better than prediction-only,
+VICReg, and SIGReg baselines under a matched architecture and compute budget?
 
-The current short-run evidence shows a tradeoff: hierarchical regularization
-gives the best validation linear-probe MSE, while VICReg preserves healthier
-pooled geometry and better kNN performance. These are warmup-only screening
-runs; longer multi-seed confirmation remains the basis for final selection.
+The completed 5,000-update confirmation uses seeds 42--44. Site-VICReg is the
+strongest frozen representation on validation: linear mean MSE is
+`0.2328 +/- 0.0195` and kNN mean MSE is `0.2507 +/- 0.0234`, compared with
+VICReg's `0.3706 +/- 0.0072` and `0.3864 +/- 0.0192`. It also has substantially
+healthier pooled geometry than hierarchical SIGReg. Site-VICReg's raw latent
+prediction MSE is higher on independently noise-augmented validation windows;
+a clean, scale-normalized prediction audit distinguishes a genuine prediction
+failure from noise and latent-scale effects. No protected-test score has been
+used for selection.
+
+Site-VICReg seed 44 is the provisional final artifact under the recorded
+validation rule. Do not create `audit.npz` or invoke `score.py --test` until the
+candidate set is explicitly closed. See
+[deliverables/METRICS.md](deliverables/METRICS.md) for the evidence and
+[deliverables/PROJECT_STATUS.md](deliverables/PROJECT_STATUS.md) for the live
+decision state.
 
 ## Repository map
 
@@ -66,6 +78,23 @@ See [docs/reference/NYU_PIPELINE.md](docs/reference/NYU_PIPELINE.md) for the
 complete workflow. Training, extraction, and scoring belong in Slurm jobs;
 large checkpoints, embeddings, datasets, and logs remain under
 `/scratch/mjb9467/fall26` and are not committed.
+
+The current read-only prediction comparison is submitted with:
+
+```bash
+bash scripts/submit_clean_prediction_audit.sh
+```
+
+The optional predictor-calibration diagnostic freezes the confirmed seed-44
+encoder, trains only its predictor on clean training windows, verifies the
+encoder bit-for-bit, and schedules matched before/after clean audits:
+
+```bash
+bash scripts/submit_predictor_calibration.sh
+```
+
+Predictor calibration is diagnostic only: it cannot improve or replace the
+frozen encoder artifact used by the official probes.
 
 ## Scientific safeguards
 

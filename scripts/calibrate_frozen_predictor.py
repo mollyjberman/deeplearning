@@ -4,6 +4,7 @@
 import argparse
 import hashlib
 import json
+import os
 import random
 from pathlib import Path
 
@@ -136,7 +137,12 @@ def main():
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(calibrated, output)
+    temporary_output = output.with_name(f".{output.name}.{os.getpid()}.tmp")
+    try:
+        torch.save(calibrated, temporary_output)
+        os.replace(temporary_output, output)
+    finally:
+        temporary_output.unlink(missing_ok=True)
     receipt = {
         **calibrated["metadata"],
         "output_checkpoint": str(output.resolve()),
@@ -146,7 +152,16 @@ def main():
     }
     receipt_path = Path(args.receipt)
     receipt_path.parent.mkdir(parents=True, exist_ok=True)
-    receipt_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+    temporary_receipt = receipt_path.with_name(
+        f".{receipt_path.name}.{os.getpid()}.tmp"
+    )
+    try:
+        temporary_receipt.write_text(
+            json.dumps(receipt, indent=2, sort_keys=True) + "\n"
+        )
+        os.replace(temporary_receipt, receipt_path)
+    finally:
+        temporary_receipt.unlink(missing_ok=True)
     print(json.dumps(receipt, indent=2, sort_keys=True))
 
 

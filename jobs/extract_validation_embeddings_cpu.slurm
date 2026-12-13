@@ -6,6 +6,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=24G
 #SBATCH --time=04:00:00
+#SBATCH --requeue
 #SBATCH --output=/scratch/mjb9467/fall26/logs/%x-%j.out
 #SBATCH --error=/scratch/mjb9467/fall26/logs/%x-%j.err
 

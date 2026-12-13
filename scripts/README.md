@@ -18,6 +18,10 @@
 | `submit_site_vicreg_prediction_balance.sh` | Targeted Site-VICReg pilots with prediction coefficients 10 and 20 |
 | `submit_site_vicreg_covariance_balance.sh` | Targeted Site-VICReg pilots with covariance weights 1.0 and 0.5 |
 | `submit_site_vicreg_separation_pilots.sh` | Exploratory encoder-only and ramped Site-VICReg pilots |
+| `audit_clean_prediction.py` | Stream clean raw, normalized, persistence, cosine, and pooled predictor diagnostics |
+| `submit_clean_prediction_audit.sh` | Compare confirmed seed-42 Site-VICReg, hierarchical, and VICReg prediction |
+| `calibrate_frozen_predictor.py` | Train only a frozen encoder's predictor and verify encoder integrity |
+| `submit_predictor_calibration.sh` | Run matched seed-44 predictor calibration and before/after clean audits |
 
 ## Experiment submission
 
@@ -36,3 +40,7 @@ default and requires `--submit` before allocating GPUs.
 Site-specific data, checkpoints, logs, and manifests live beneath
 `/scratch/mjb9467/fall26`; scripts must not write large generated outputs into
 the Git checkout.
+
+The clean-prediction and calibration scripts never access the test split.
+Calibration uses only clean training windows for updates; its dependent audit
+uses validation observationally and cannot change the frozen encoder.

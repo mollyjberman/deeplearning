@@ -7,6 +7,7 @@
 #SBATCH --mem=24G
 #SBATCH --gres=gpu:1
 #SBATCH --time=01:00:00
+#SBATCH --requeue
 #SBATCH --output=/scratch/mjb9467/fall26/logs/%x-%j.out
 #SBATCH --error=/scratch/mjb9467/fall26/logs/%x-%j.err
 

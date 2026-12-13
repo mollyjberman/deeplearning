@@ -7,9 +7,10 @@ Alpha and zeta are never used during representation training. After training,
 the encoder is frozen and the unchanged course `score.py` evaluates whether its
 embeddings expose alpha and zeta to linear and kNN regression.
 
-The proposed hierarchical anti-collapse loss combines global regularization
-over pooled embeddings, local regularization over sampled latent sites, and
-dynamic regularization over context-to-target latent changes.
+The final proposed Site-VICReg loss combines global regularization over pooled
+embeddings, local regularization over sampled latent sites, dynamic
+regularization over context-to-target latent changes, and site-level
+variance/covariance control.
 
 ## Verified work
 
@@ -37,17 +38,19 @@ parameters more linearly accessible, while VICReg better preserves global
 geometry. Probe performance and non-collapse are not equivalent.
 
 Additional pilots tested slow-fast channels, flow alignment, difference-field
-innovation, and geometry ablations. They indicate that the dynamic term causes
-most of the hierarchical linear-probe improvement. Local-only and local-plus-
-dynamic runs were not completed and are not treated as negative results.
+innovation, and geometry ablations. The completed factorial matrix indicates
+that the dynamic term causes most of the hierarchical linear-probe improvement;
+local-only contributes little, while local-plus-dynamic nearly recovers the
+full hierarchical linear result.
 
 ## Confirmation result
 
-Hierarchical SIGReg and VICReg completed at seeds 42, 43, and 44 for exactly
-5,000 updates. Hierarchical achieves confirmed validation linear mean MSE
-`0.2354 +/- 0.0196`, compared with VICReg `0.3706 +/- 0.0072`. VICReg retains
-the better kNN mean MSE, `0.3864 +/- 0.0192` versus hierarchical
-`0.5011 +/- 0.0200`.
+Hierarchical SIGReg, VICReg, and Site-VICReg completed at seeds 42, 43, and 44
+for exactly 5,000 updates. Site-VICReg achieves validation linear mean MSE
+`0.2328 +/- 0.0195` and kNN mean MSE `0.2507 +/- 0.0234`, compared with
+VICReg's `0.3706 +/- 0.0072` and `0.3864 +/- 0.0192`. Hierarchical remains
+competitive on the linear probe (`0.2354 +/- 0.0196`) but has substantially
+worse kNN MSE (`0.5011 +/- 0.0200`).
 
 The initial launcher used one epoch, but one epoch contains only 1,618 batches.
 Those updates and checkpoints were valid. The tested repair resumed them,
@@ -55,8 +58,11 @@ permitted four epochs, and stopped at exactly 5,000 global updates. The dataset,
 model, losses, and evaluation logic were not changed. Hierarchical seed 43 was
 initially frozen before test access, but that selection was withdrawn while the
 submission directory was still empty. Validation has been transparently
-reopened for a preregistered site-VICReg hybrid matrix. No held-out test score
-has been requested.
+reopened for a preregistered Site-VICReg matrix. That matrix and the three-seed
+confirmation are complete. Site-VICReg seed 44 is the provisional artifact
+under the fixed selection rule (linear `0.2206`, kNN `0.2259`). A final
+read-only clean-prediction audit is pending before the candidate set closes.
+No held-out test score has been requested.
 
 ## Assignment compliance
 
@@ -75,10 +81,13 @@ has been requested.
 
 ## Remaining steps
 
-1. Create `audit.npz` from the frozen hierarchical seed-43 artifact.
-2. Run `python score.py --test audit.npz` once and save its receipt.
-3. Insert the single final test result into the video/report.
-4. Export the four-minute video and submit the required package.
+1. Complete the clean, scale-normalized prediction audit and close validation.
+2. If the audit reveals no genuine clean-prediction failure, freeze the
+   Site-VICReg seed-44 artifact under the recorded selection rule.
+3. Create `audit.npz` from exactly that frozen artifact and run
+   `python score.py --test audit.npz` once.
+4. Insert the single final test result into the video/report, export the video,
+   and submit the required package.
 
 Detailed evidence is in `METRICS.md`, `REPRODUCIBILITY.md`,
 `RESEARCH_VARIANTS.md`, and `/scratch/mjb9467/fall26`.

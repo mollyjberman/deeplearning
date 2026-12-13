@@ -3,12 +3,12 @@
 ## Current evidence summary
 
 The strongest frozen representation is currently **Site-VICReg**, but the
-strongest complete predictive JEPA is not yet settled. At 5,000 updates over
-three seeds, Site-VICReg improves both validation probes and global embedding
-geometry, while its latent prediction error is roughly an order of magnitude
-worse than VICReg and over forty times worse than hierarchical SIGReg. Pending
-covariance-balance, encoder-only, and ramp experiments are exploratory fixes,
-not completed evidence.
+clean predictive comparison is not yet settled. At 5,000 updates over three
+seeds, Site-VICReg improves both validation probes and global embedding
+geometry. Its raw latent prediction error on independently noise-augmented
+validation windows is roughly an order of magnitude worse than VICReg and over
+forty times worse than hierarchical SIGReg; this comparison is confounded by
+target noise and latent scale. A clean normalized audit is pending.
 
 ### Matched 5,000-update comparison (mean +/- sample SD)
 
@@ -39,8 +39,9 @@ hierarchical. No protected-test score was used.
 | Site sweep | Site-VICReg 1.0 | 160 | 0.2404 | 0.2967 | Motivated confirmation |
 | Balance | Prediction coefficient 10 | 160 | 0.3517 | 0.3557 | Prediction still weak; probes regress |
 | Balance | Prediction coefficient 20 | 160 | 0.2921 | 0.3863 | Prediction improves; representation regresses |
-| Pending | Covariance 1.0/0.5 | 160 | Pending | Pending | Await scoring |
-| Pending | Encoder-only / ramp100 | 160 | Pending | Pending | Queued after covariance pilots |
+| Separation | Covariance 1.0 / 0.5 | 160 | 0.2681 / 0.2953 | 0.3352 / 0.3542 | Lower covariance pressure does not improve the tradeoff |
+| Separation | Encoder-only | 160 | 0.2324 | 0.3230 | Raw prediction improves; kNN and geometry remain weaker |
+| Separation | Ramp100 | 160 | 0.2311 | 0.3471 | Nearly reproduces the original Site pilot |
 
 ## Experiment contract
 

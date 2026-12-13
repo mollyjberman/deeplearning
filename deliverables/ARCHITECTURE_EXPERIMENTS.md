@@ -83,12 +83,57 @@ both levels.
 maintaining healthy local and global effective rank. This is the most
 physics-specific experiment, but also the most invasive.
 
+## 4. Conditional prediction follow-ups
+
+These experiments are gated by the clean, scale-normalized prediction audit.
+They must not be launched merely because raw noisy-validation MSE is large.
+
+### Frozen-encoder predictor calibration
+
+Freeze the confirmed Site-VICReg encoder, reset or resume only the predictor,
+disable every anti-collapse term, and train the predictor for 250--500 updates
+on the training split. This cannot change the submitted representation or its
+probe scores. It tests whether a fixed Site-VICReg representation becomes
+predictable when the target stops moving. Report it as calibration, not as a
+new anti-collapse result.
+
+### Causal noise pilot
+
+If clean normalized prediction remains poor, run one 160-update Site-VICReg
+pilot with clean context and target. If that succeeds, test lightly noisy
+context (`noise_std=0.1`) with a clean target and encoder-only site
+regularization. Any promoted noise-policy result requires matched VICReg and
+hierarchical controls under the identical policy.
+
+### Predictable cross-covariance
+
+If marginal Site-VICReg is still the failure mechanism, standardize coarse
+predicted and target sites, form `C = P_bar.T @ T_bar / N`, and penalize both
+`(diag(C)-1)^2` and off-diagonal correlation. This rewards variation shared
+between prediction and target rather than unpredictable marginal variance. It
+should replace the existing anti-collapse stack in one matched pilot, not be
+added as another unnormalized penalty.
+
+### Mean-plus-standard-deviation pooling
+
+As a secondary representation audit, concatenate each channel's site mean and
+site standard deviation. The resulting 256-dimensional embedding remains below
+the assignment limit and may expose spatial dispersion relevant to zeta. Apply
+the same deterministic pooling to Site-VICReg, VICReg, and hierarchical
+controls; never alter only the selected artifact.
+
 ## Recommended order
 
-1. Dual global/dynamic heads: smallest change and directly motivated by results.
-2. Trajectory physics code: strongest chance of isolating persistent alpha/zeta.
-3. Flow-routed multi-timescale predictor: highest novelty, highest implementation risk.
+The historical order was dual heads, trajectory code, then flow routing. The
+first two have now failed their pilot controls, and flow routing is not a
+priority. The current decision order is:
 
-This was the historical ordering used for the completed pilots. Promote only a
-clearly promising variant to 5,000 updates and three seeds. Do not use held-out
-test results for selection.
+1. Complete the read-only clean prediction audit.
+2. Freeze Site-VICReg seed 44 if its clean pooled prediction is healthy.
+3. Otherwise test frozen-encoder predictor calibration.
+4. Only after a confirmed clean failure, run the causal noise pilot.
+5. Reserve predictable cross-covariance and alternative pooling for matched
+   controls and replication.
+
+Promote only a clearly promising variant to 5,000 updates and three seeds. Do
+not use held-out test results for selection.

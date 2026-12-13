@@ -84,11 +84,13 @@ neighbor MSE is 0.251, compared with 0.386. It also increases effective rank
 from 15.4 for VICReg and 2.9 for hierarchical SIGReg to 47.3, while reducing
 the condition number to about 174.
 
-“But this is not an unqualified win. Hierarchical SIGReg has prediction MSE
-0.022, VICReg has 0.092, and Site-VICReg has 0.958. Site-VICReg preserves a
-broader and more useful frozen embedding, but its anti-collapse penalty
-overwhelms latent prediction. Increasing the prediction weight improved
-prediction in short pilots but gave back the probe gains.”
+“But this is not an unqualified win. On independently noise-augmented
+validation windows, hierarchical SIGReg has raw latent prediction MSE 0.022,
+VICReg has 0.092, and Site-VICReg has 0.958. These raw values are confounded by
+unpredictable target noise and objective-dependent latent scale, so they do not
+by themselves establish poor clean predictive fidelity. Increasing the
+prediction weight lowered this raw error in short pilots but gave back the
+probe gains. I therefore audit clean, normalized prediction separately.”
 
 ## Slide 6 — Conclusion and limitations (3:05–3:50)
 
@@ -98,9 +100,10 @@ limitations. Add the final receipt only after the method is frozen.
 **Say:**
 
 “The main result is that Site-VICReg improves linear recovery, neighborhood
-regression, and global embedding geometry, but does not yet reconcile those
-gains with accurate JEPA prediction. This separates two notions that training
-loss alone can hide: non-collapse and predictive fidelity.
+regression, and global embedding geometry. Its higher raw noisy-validation
+prediction loss exposes a possible tradeoff that requires a clean,
+scale-normalized audit. This separates two notions that training loss alone
+can hide: non-collapse and predictive fidelity.
 
 “The evidence uses only three seeds, and repeated validation experiments create
 selection bias. Sites from the same trajectory are correlated, and zeta

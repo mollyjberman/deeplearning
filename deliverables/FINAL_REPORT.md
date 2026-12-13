@@ -118,14 +118,16 @@ global pooling is poorly conditioned and kNN is worse than VICReg.
 
 Site-VICReg regularizes the latent-site population directly. Across three long
 runs it has the best linear and kNN probe MSE, highest effective rank, and
-lowest condition number. The cost is a large prediction error because the
-variance/covariance penalty dominates training. Increasing the prediction
-coefficient to 10 or 20 repairs part of that error in pilots but gives back the
-downstream benefit, so coefficient scaling alone is not sufficient. Dual heads
-remain low-rank, and correct trajectory conditioning does not beat shuffled or
-no-code controls. The remaining hypothesis is separation: reduce covariance
-pressure, restrict it to the encoder, or ramp it gradually. Those jobs are
-pending and are not presented as results.
+lowest condition number. Its raw noisy-validation latent prediction MSE is
+large, but that quantity is confounded by independently sampled target noise
+and objective-dependent latent scale. Increasing the prediction coefficient
+repairs part of the raw error in pilots but gives back the downstream benefit,
+so coefficient scaling alone is not sufficient. Reducing covariance pressure
+and ramping the site term did not improve the tradeoff. Encoder-only
+regularization lowered raw prediction MSE and preserved the linear probe but
+worsened kNN and remained poorly conditioned at 160 updates. Dual heads remain
+low-rank, and correct trajectory conditioning does not beat shuffled or
+no-code controls. A read-only clean, normalized prediction audit is pending.
 
 ![Confirmed embedding geometry](figures/confirmed_geometry.png)
 
@@ -217,8 +219,10 @@ using validation evidence only.
 - Zeta remains harder to recover than alpha for every leading confirmed model.
 - Some older exploratory runs predate component-level prediction logging and
   cannot support the same loss-decomposition audit.
-- Site-VICReg's best frozen representation initially has poor JEPA prediction
-  fidelity; improved probe scores alone do not resolve that failure.
+- Site-VICReg's best frozen representation has high raw prediction MSE on
+  independently noise-augmented validation windows. Until the clean,
+  normalized audit completes, this is evidence of a possible tradeoff rather
+  than proof of poor clean predictive fidelity.
 - Burst provisioning produced many environment-retrieval requeues and delayed
   starts. Restart counts are preserved separately from useful training time.
 - Flow routing was exploratory and was not calibrated against a physical flow
@@ -226,13 +230,14 @@ using validation evidence only.
 - Dual-head controls were not expanded to multiple seeds or full
   architecture-matched baselines after the pilot remained severely low-rank.
 
-The confirmed result is a reproducible tradeoff rather than a universal win.
-Hierarchical SIGReg is the strongest latent predictor but concentrates global
-variation into a narrow subspace. Site-VICReg is the strongest frozen
-representation on both probes and global geometry, but its prediction error is
-too high for an unqualified JEPA win. The pending covariance, encoder-only,
-and ramp pilots test whether those properties can be reconciled; until then,
-they remain proposed experiments rather than results.
+The confirmed result is a reproducible representation win with a prediction
+caveat rather than a universal win. Hierarchical SIGReg has the lowest raw
+noisy-validation prediction MSE but concentrates global variation into a
+narrow subspace. Site-VICReg is the strongest frozen representation on both
+probes and global geometry. Its clean, normalized prediction audit determines
+whether the raw-loss gap reflects a genuine JEPA failure or mostly noise and
+scale. The completed covariance, encoder-only, and ramp pilots do not displace
+the three-seed confirmed candidate.
 
 ## Statement of Contributions
 

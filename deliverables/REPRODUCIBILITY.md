@@ -19,8 +19,12 @@
 - Runtime storage: `/scratch/mjb9467/fall26`.
 - Automatic mixed precision: disabled in the reported training path.
 - Model parameters: 2,056,304 encoder + 801,664 predictor = 2,857,968 total.
-- Peak GPU memory: TBD from final selected run.
-- Total allocated GPU hours: TBD from final `sacct` accounting.
+- Peak GPU memory: recorded per run from
+  `system/cuda_peak_memory_allocated_gib` in `metrics.jsonl` when available;
+  older runs without this field are explicitly left missing.
+- Total allocated GPU hours: derived from the archived `sacct` receipt after
+  the candidate set closes; do not confuse elapsed provisioning time with
+  successful training time.
 
 ## Data and label isolation
 
@@ -56,6 +60,31 @@ For every reported run, archive job ID, GPU type/count, elapsed time, restart
 count, maximum resident memory, peak GPU memory when available, update count,
 resolution, seed, AMP status, and source commit. Report both useful training
 time and provisioning/requeue overhead rather than conflating the two.
+
+Run the following on Burst after the final queued jobs finish:
+
+```bash
+cd /scratch/mjb9467/project
+bash scripts/archive_compute_accounting.sh
+```
+
+This writes the assignment-requested historical ledger to
+`/scratch/mjb9467/fall26/compute-accounting.txt` and an expanded archive under
+`/scratch/mjb9467/fall26/compute-accounting/`. The expanded archive contains:
+
+- `jobs.tsv`: job ID, name, partition, state, wall time, elapsed seconds,
+  restart count, and allocated TRES;
+- `context.tsv`: A100 40 GB hardware, partitions, seeds, update budgets, and
+  AMP status;
+- copied experiment manifests binding job IDs to seeds, commits, and budgets;
+- `peak-gpu-memory.tsv` and raw peak-memory log lines where available; and
+- `restarts-and-failures.tsv`, preserving provisioning and retry history.
+
+GPU training and GPU extraction use `c12m85-a100-1` with one A100 40 GB. CPU
+fallback extraction uses `n2c48m24`; its elapsed time is retained separately in
+the job ledger. The 160-update screens use seed 42. Confirmations use seeds 42,
+43, and 44 at 5,000 updates. Missing peak-memory records from older runs must be
+reported as unavailable, not reconstructed from allocation limits.
 
 ## Environment
 

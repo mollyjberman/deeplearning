@@ -28,6 +28,18 @@ def state_fingerprint(state):
     return digest.hexdigest()
 
 
+def calibration_parameters(encoder, predictor):
+    """Freeze the encoder and return only re-enabled predictor parameters."""
+
+    encoder.eval()
+    for parameter in encoder.parameters():
+        parameter.requires_grad_(False)
+    predictor.train()
+    for parameter in predictor.parameters():
+        parameter.requires_grad_(True)
+    return list(predictor.parameters())
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
@@ -59,6 +71,7 @@ def main():
     device = resolve_device(args.device)
     cfg = compose(args.config)
     encoder, predictor = load_models(args.checkpoint, cfg, device)
+    trainable = calibration_parameters(encoder, predictor)
     encoder_before = {
         name: tensor.detach().cpu().clone()
         for name, tensor in encoder.state_dict().items()
@@ -66,10 +79,7 @@ def main():
     encoder_hash_before = state_fingerprint(encoder_before)
     if any(parameter.requires_grad for parameter in encoder.parameters()):
         raise RuntimeError("encoder must be frozen before calibration")
-    trainable = [
-        parameter for parameter in predictor.parameters() if parameter.requires_grad
-    ]
-    if not trainable:
+    if not trainable or not all(parameter.requires_grad for parameter in trainable):
         raise RuntimeError("predictor has no trainable parameters")
 
     dataset = build_dataset(args.data, cfg, "train")
@@ -87,7 +97,6 @@ def main():
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=args.weight_decay)
     losses = []
     iterator = iter(loader)
-    predictor.train()
     for step in range(1, args.steps + 1):
         try:
             batch = next(iterator)

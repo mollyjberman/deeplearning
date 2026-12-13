@@ -35,7 +35,8 @@ The exact current loss and gradient paths are documented in
 - Representation training uses `train.include_labels=false`.
 - Alpha and zeta are stored with exported frozen embeddings only for the
   unchanged downstream scorer.
-- No test score is requested by the short-run evaluation workflow.
+- Short-run workflows never request test scores. The final guarded workflow
+  requested test exactly once after validation selection was frozen.
 
 ## Recorded training jobs
 
@@ -62,6 +63,16 @@ Validation artifacts remain under `/scratch/mjb9467/fall26/artifacts` and
 are generated into `/scratch/mjb9467/fall26/reproducibility/` after the final
 queued jobs finish. The tracked numerical source of truth is `METRICS.md`; raw
 NPZ files and repeated hash ledgers are intentionally not committed.
+
+## Final artifact and protected scorer
+
+- Frozen artifact: `/scratch/mjb9467/fall26/submission/audit.npz`
+- Artifact SHA-256: `02ec3b30b96488f28d9509367879225961b493340bb4c0f1e62bf8a068b02d93`
+- Official scorer SHA-256: `da90da7af1105309292f34177423630ad01d34e120fd59ace12d6ba3f281f00c`
+- Test result: linear mean MSE `0.2422`; kNN mean MSE `0.2990`
+
+The scorer was invoked once after freeze. The verbatim receipt, component
+scores, shapes, and interpretation boundary are in `FINAL_TEST_RECEIPT.md`.
 
 ## Compute accounting fields
 

@@ -43,3 +43,11 @@ whitening, or postprocessing experiment may alter the submission. The final
 artifact must be extracted from the checkpoint and pooling rule above. The
 protected scorer may be invoked exactly once through the guarded finalization
 script, and its result may not change this selection.
+
+## Completed protected evaluation
+
+The contract above was followed. The guarded scorer was invoked once on the
+frozen seed-44 artifact and returned test linear mean MSE `0.2422` and kNN mean
+MSE `0.2990`. The selection did not change. The verbatim receipt, component
+metrics, and SHA-256 fingerprints are in
+[FINAL_TEST_RECEIPT.md](FINAL_TEST_RECEIPT.md).

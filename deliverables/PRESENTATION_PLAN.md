@@ -1,8 +1,7 @@
 # Audit presentation production plan
 
-This file turns the timed script into a concrete six-slide build. It uses only
-verified validation evidence. The held-out receipt remains blank until the
-candidate set closes and the guarded test evaluation runs once.
+This file turns the timed script into a concrete six-slide build. It uses
+verified validation evidence and the completed one-time held-out receipt.
 
 ## Slide assets
 
@@ -33,8 +32,8 @@ candidate set closes and the guarded test evaluation runs once.
 6. **Conclusion:** use three large lines only: strongest frozen
    representation; non-collapse is not predictive alignment; predictor
    calibration recovers much of the gap. Put “three seeds; repeated validation
-   selection” in a small footer. Add the one-time test receipt only after the
-   frozen artifact has been evaluated.
+   selection” in a small footer. Add: “Held-out test: linear 0.2422; kNN
+   0.2990; one post-freeze evaluation.”
 
 The generated SVG files are preferred for slides because they remain sharp at
 any scale. Matching PNG copies are available for video editors that do not
@@ -66,6 +65,7 @@ python scripts/build_presentation_assets.py
 - Final selection: Site-VICReg seed 44, as recorded in
   `FROZEN_SELECTION.md`.
 
-## Final submission values still required
+## Final submission values
 
-- `audit.npz` SHA-256 and official one-time test receipt.
+- `audit.npz` SHA-256: `02ec3b30b96488f28d9509367879225961b493340bb4c0f1e62bf8a068b02d93`.
+- Official one-time test result: linear `0.2422`, kNN `0.2990`.

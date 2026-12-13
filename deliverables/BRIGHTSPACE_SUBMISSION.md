@@ -33,3 +33,11 @@ several methods on test and choose the best test result.
 
 Download `audit.npz` and retain the complete test output. Copy the line beginning
 with `receipt audit.npz` exactly as printed.
+
+## Completed protected evaluation
+
+The guarded evaluation completed once. The official test result is linear mean
+MSE `0.2422` and kNN mean MSE `0.2990`. The artifact, test output, and hash
+record were downloaded and preserved. See `FINAL_TEST_RECEIPT.md` for the
+verbatim receipt and fingerprints. The remaining action is uploading those
+files with the final video.

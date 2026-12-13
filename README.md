@@ -20,15 +20,16 @@ VICReg's `0.3706 +/- 0.0072` and `0.3864 +/- 0.0192`. It also has substantially
 healthier pooled geometry than hierarchical SIGReg. Site-VICReg's raw latent
 prediction MSE is higher on independently noise-augmented validation windows;
 a clean, scale-normalized prediction audit distinguishes a genuine prediction
-failure from noise and latent-scale effects. No protected-test score has been
-used for selection.
+failure from noise and latent-scale effects. No protected-test score was used
+for selection.
 
-Site-VICReg seed 44 is the provisional final artifact under the recorded
-validation rule. Do not create `audit.npz` or invoke `score.py --test` until the
-candidate set is explicitly closed. See
+Site-VICReg seed 44 is the frozen final artifact under the recorded validation
+rule. Its single protected-test evaluation produced linear mean MSE `0.2422`
+and kNN mean MSE `0.2990`. Baseline comparisons remain validation-only because
+no baseline was scored on test. See
 [deliverables/METRICS.md](deliverables/METRICS.md) for the evidence and
-[deliverables/PROJECT_STATUS.md](deliverables/PROJECT_STATUS.md) for the live
-decision state.
+[deliverables/FINAL_TEST_RECEIPT.md](deliverables/FINAL_TEST_RECEIPT.md) for
+the exact receipt and hashes.
 
 ## Repository map
 

@@ -9,6 +9,15 @@ aligned than VICReg and hierarchical SIGReg. Predictor-only calibration
 recovers much of that gap without changing the encoder, identifying joint
 optimization conflict rather than complete loss of predictable information.
 
+### Final protected-test result
+
+After validation closed and seed 44 was frozen, the official scorer was run
+once on `audit.npz`: linear alpha `0.0688`, linear zeta `0.4157`, linear mean
+`0.2422`; kNN alpha `0.1136`, kNN zeta `0.4845`, kNN mean `0.2990`. This is
+held-out evidence for the selected representation. Baselines were not scored
+on test, so all method-versus-baseline claims below remain validation-only.
+The exact receipt and hashes are in `FINAL_TEST_RECEIPT.md`.
+
 ### Matched 5,000-update comparison (mean +/- sample SD)
 
 | Method | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean | Raw noisy prediction MSE | RankMe | Condition |
@@ -215,8 +224,8 @@ validation phase was reopened, as documented immediately below.
 - Validity: the scorer accepted the artifact; embeddings are finite and cover
   every required ID; its extraction and 5,000-update training jobs completed
   with exit code zero.
-- Test isolation: no test result influenced method, seed, checkpoint, or
-  artifact selection. The protected test scorer has not yet been invoked.
+- Test isolation: this historical selection was withdrawn before test access;
+  no test result influenced it or the later final selection.
 
 ## Validation phase reopened before test access
 

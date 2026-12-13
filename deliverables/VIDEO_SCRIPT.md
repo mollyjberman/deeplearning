@@ -97,7 +97,7 @@ collapse or missing predictive information.”
 **Visual:** Three large lines: strongest frozen representation; non-collapse is
 not predictive alignment; predictor calibration recovers much of the gap.
 Place “three seeds; repeated validation selection” in a small limitations
-footer. Add the final receipt only after the method is frozen.
+footer. Show “held-out test: linear 0.2422; kNN 0.2990.”
 
 **Say:**
 
@@ -110,13 +110,10 @@ alpha. The lesson is that preventing collapse is not enough: a useful JEPA
 representation must preserve physically meaningful variation while remaining
 predictable.”
 
-## Final receipt insertion — only after freezing
+## Final receipt insertion
 
-Do not record this sentence until the final validation candidate is frozen and
-the protected scorer has been invoked once:
-
-> “I selected **FINAL METHOD AND SEED** using validation only. Its single
-> held-out test evaluation produced **EXACT RECEIPT/METRIC**.”
+> “I selected Site-VICReg seed 44 using validation only. Its single held-out
+> test evaluation produced linear MSE 0.2422 and kNN MSE 0.2990.”
 
 If adding this sentence would exceed four minutes, show the receipt visually
 in the footer without reading it aloud.
@@ -124,7 +121,7 @@ in the footer without reading it aloud.
 ## Recording checklist
 
 - [x] Final clean audits and calibration are incorporated with verified numbers.
-- [ ] Final method, seed, artifact hash, and receipt match `audit.npz`.
+- [x] Final method, seed, artifact hash, and receipt match `audit.npz`.
 - [ ] No training loss is substituted for official probe MSE.
 - [ ] Every plot says validation or test and labels lower MSE as better.
 - [ ] No smoke result is presented as scientific evidence.

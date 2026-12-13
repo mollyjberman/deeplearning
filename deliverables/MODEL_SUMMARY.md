@@ -18,6 +18,13 @@ without changing the encoder, showing that the representation retains useful
 predictive information but is difficult to optimize jointly with the original
 predictor.
 
+After this validation-only selection was frozen, the single protected-test
+evaluation produced linear mean MSE `0.2422` and kNN mean MSE `0.2990`
+(linear alpha/zeta `0.0688`/`0.4157`; kNN alpha/zeta
+`0.1136`/`0.4845`). This is held-out evidence for the selected model, not a
+test-set comparison with baselines, which were intentionally not scored on
+test.
+
 ## What the model is
 
 For context frames `x_c` and target frames `x_t`, the shared encoder `f` and
@@ -132,7 +139,7 @@ diagnostic result, not a different submitted representation.
 | Fewer than 100M parameters | The selected model has `2,857,968` parameters, approximately 2.86M. | Satisfied |
 | Only the provided dataset | Training and evaluation use only `active_matter`; no external data are used. | Satisfied |
 | Fixed data and splits | The supplied dataset and official train/validation/test split definitions are unchanged. | Satisfied |
-| No validation/test training | Weight updates use the training split only. Validation is used for development and selection. The protected test split is reserved for the frozen final evaluation. | Satisfied |
+| No validation/test training | Weight updates use the training split only. Validation was used for development and selection; test was accessed once only after the final freeze. | Satisfied |
 | Frozen-encoder evaluation | The encoder is frozen before the unchanged official linear and kNN regression evaluation on normalized continuous targets. | Satisfied |
 | Required comparisons | The selected method is compared with matched VICReg and hierarchical SIGReg baselines using the same architecture, pooling, update budget, seeds, and scorer. | Satisfied |
 | Reproducibility | Commits, manifests, checkpoint/artifact hashes, Slurm records, environment details, and the frozen selection are archived. | Satisfied |
@@ -150,7 +157,8 @@ diagnostic result, not a different submitted representation.
 
 Validation is closed. No later experiment may change this selection. The
 authoritative freeze contract is [FROZEN_SELECTION.md](FROZEN_SELECTION.md),
-and the full evidence ledger is [METRICS.md](METRICS.md).
+the full evidence ledger is [METRICS.md](METRICS.md), and the protected result
+is recorded in [FINAL_TEST_RECEIPT.md](FINAL_TEST_RECEIPT.md).
 
 ## Defensible one-paragraph description
 

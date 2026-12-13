@@ -1,8 +1,8 @@
 # Site-Level Anti-Collapse Regularization for Physical JEPA Representations
 
-> Active report source. Validation is closed and the selected representation is
-> recorded in `FROZEN_SELECTION.md`. The protected test split has not been used
-> for selection.
+> Active report source. Validation is closed, the selection is recorded in
+> `FROZEN_SELECTION.md`, and test was evaluated once after the freeze. It was
+> not used for selection.
 
 ## Abstract
 
@@ -21,7 +21,9 @@ noise-augmented validation windows. Because that measure is confounded by
 unpredictable target noise and latent scale, we audit clean normalized
 prediction separately. Site-VICReg beats persistence, and predictor-only
 calibration recovers much of its alignment gap without changing the encoder.
-No protected-test result influenced model development or selection.
+No protected-test result influenced model development or selection. The single
+post-freeze test evaluation of Site-VICReg seed 44 produced linear mean MSE
+`0.2422` and kNN mean MSE `0.2990`.
 
 ## 1. Problem and constraints
 
@@ -113,6 +115,19 @@ than retroactively claimed as an evaluated baseline.
 Values are validation means and sample standard deviations over seeds 42, 43,
 and 44. Alpha and zeta are averaged arithmetically for each aggregate probe.
 The per-seed results and complete pilot ledger are in `METRICS.md`.
+
+### Held-out test result
+
+After the method, seed, checkpoint, and pooling rule were frozen, the official
+scorer was invoked once on the selected Site-VICReg seed-44 artifact.
+
+| Split | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean |
+|---|---:|---:|---:|---:|---:|---:|
+| Test | 0.0688 | 0.4157 | **0.2422** | 0.1136 | 0.4845 | **0.2990** |
+
+This measures held-out generalization of the selected representation. It is
+not a test-set baseline comparison because baseline artifacts were not scored
+on test. The exact receipt and hashes are in `FINAL_TEST_RECEIPT.md`.
 
 ![Confirmed probe and prediction tradeoff](figures/confirmed_tradeoff.png)
 
@@ -225,7 +240,7 @@ in `FROZEN_SELECTION.md`.
 - Coefficients were not exhaustively tuned.
 - Research variants remain exploratory until matched scoring and diagnostics
   complete; they do not retroactively alter the required baseline comparison.
-- Test metrics are reported only after the selection rule is frozen.
+- Test metrics were obtained once, only after the selection rule was frozen.
 - Repeated inspection of validation scores across many pilots creates
   selection bias; the final validation result is not an untouched estimate.
 - Only three seeds were used for the long confirmation.

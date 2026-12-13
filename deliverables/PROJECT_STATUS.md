@@ -64,7 +64,8 @@ confirmation and final clean-prediction audits are complete. Site-VICReg seed
 Predictor-only calibration reduced clean normalized prediction MSE by about 56%
 while preserving the encoder bit-for-bit, showing that the original predictor
 was under-calibrated. Calibration does not change the submitted representation.
-Validation is closed, and no held-out test score has been requested.
+Validation is closed. The one-time held-out test produced linear mean MSE
+`0.2422` and kNN mean MSE `0.2990`; it did not alter the selection.
 
 ## Assignment compliance
 
@@ -74,21 +75,19 @@ Validation is closed, and no held-out test score has been requested.
 | No alpha/zeta in representation training | Satisfied |
 | JEPA with fewer than 100M parameters | 2,857,968 parameters |
 | Prediction-only, VICReg, and SIGReg baselines | Completed |
-| Frozen-encoder linear and kNN evaluation | Completed on validation |
+| Frozen-encoder linear and kNN evaluation | Completed on validation and once on final test |
 | Unchanged official `score.py` | Satisfied |
 | Separate collapse diagnostics | Completed |
 | Validation-only selection; test reserved until freeze | Satisfied |
 | Checkpoints, requeue, configs, logs, and environment | Implemented |
-| Final `audit.npz`, test receipt, and video | Pending finalization |
+| Final `audit.npz` and test receipt | Completed and hash-verified |
+| Four-minute video | Pending export/upload |
 
 ## Remaining steps
 
-1. Extract the full-split artifact from the frozen Site-VICReg seed-44
-   checkpoint and verify its hash and format.
-2. Create `audit.npz` from exactly that frozen artifact and run
-   `python score.py --test audit.npz` once.
-3. Insert the single final test result into the video/report, export the video,
-   and submit the required package.
+1. Export and verify the four-minute video with the final receipt included.
+2. Upload the video, `audit.npz`, and the verbatim receipt to Brightspace.
+3. Preserve the downloaded hashes and cluster evidence without rescoring test.
 
 Detailed evidence is in `METRICS.md`, `REPRODUCIBILITY.md`,
 `ARCHITECTURE_EXPERIMENTS.md`, and `/scratch/mjb9467/fall26`. The superseded

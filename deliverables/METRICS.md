@@ -1,5 +1,47 @@
 # Final project metrics
 
+## Current evidence summary
+
+The strongest frozen representation is currently **Site-VICReg**, but the
+strongest complete predictive JEPA is not yet settled. At 5,000 updates over
+three seeds, Site-VICReg improves both validation probes and global embedding
+geometry, while its latent prediction error is roughly an order of magnitude
+worse than VICReg and over forty times worse than hierarchical SIGReg. Pending
+covariance-balance, encoder-only, and ramp experiments are exploratory fixes,
+not completed evidence.
+
+### Matched 5,000-update comparison (mean +/- sample SD)
+
+| Method | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean | Prediction MSE | RankMe | Condition |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hierarchical | 0.0670 +/- 0.0097 | 0.4038 +/- 0.0383 | 0.2354 +/- 0.0196 | 0.2170 +/- 0.0347 | 0.7853 +/- 0.0083 | 0.5011 +/- 0.0200 | **0.0225 +/- 0.0026** | 2.861 +/- 0.115 | 30,656 +/- 2,090 |
+| VICReg | 0.2027 +/- 0.0300 | 0.5385 +/- 0.0217 | 0.3706 +/- 0.0072 | 0.2942 +/- 0.0703 | 0.4786 +/- 0.0380 | 0.3864 +/- 0.0192 | 0.0922 +/- 0.0118 | 15.372 +/- 1.433 | 854 +/- 128 |
+| Site-VICReg | **0.0701 +/- 0.0121** | **0.3955 +/- 0.0336** | **0.2328 +/- 0.0195** | **0.1075 +/- 0.0184** | **0.3939 +/- 0.0284** | **0.2507 +/- 0.0234** | 0.9576 +/- 0.0524 | **47.258 +/- 1.061** | **174 +/- 4** |
+
+Seeds are 42, 43, and 44. Each aggregate is the arithmetic mean of alpha and
+zeta MSE. Site-VICReg reduces linear mean MSE by 37.2% relative to VICReg and
+kNN mean MSE by 35.1%, but its prediction MSE is 10.4x VICReg and 42.6x
+hierarchical. No protected-test score was used.
+
+### Consolidated pilot ledger
+
+| Family | Variant | Updates | Linear mean | kNN mean | Interpretation |
+|---|---|---:|---:|---:|---|
+| Required | Prediction-only | 160 | 0.3317 | 0.4559 | Collapsed control |
+| Required | VICReg | 160 | 0.3063 | 0.3314 | Strong neighborhood baseline |
+| Required | Legacy / corrected SIGReg | 160 | 0.3091 / 0.3207 | 0.4591 / 0.4620 | Repair alone does not improve probes |
+| Proposed | Hierarchical full | 160 | 0.2283 | 0.5063 | Best early linear probe; poor kNN |
+| Factorial | Dynamic only | 160 | 0.2791 | 0.4630 | Main single-term linear gain |
+| Factorial | Local only | 160 | 0.3249 | 0.4594 | Little benefit alone |
+| Factorial | Local + dynamic | 160 | 0.2427 | 0.4728 | Nearly recovers full linear gain |
+| Architecture | Dual-head concat | 160 | 0.3167 | 0.3397 | Better kNN, severe rank collapse |
+| Architecture | Correct trajectory concat | 160 | 0.3237 | 0.4578 | Does not beat shuffled/no-code controls |
+| Site sweep | Site-VICReg 1.0 | 160 | 0.2404 | 0.2967 | Motivated confirmation |
+| Balance | Prediction coefficient 10 | 160 | 0.3517 | 0.3557 | Prediction still weak; probes regress |
+| Balance | Prediction coefficient 20 | 160 | 0.2921 | 0.3863 | Prediction improves; representation regresses |
+| Pending | Covariance 1.0/0.5 | 160 | Pending | Pending | Await scoring |
+| Pending | Encoder-only / ramp100 | 160 | Pending | Pending | Queued after covariance pilots |
+
 ## Experiment contract
 
 | Field | Value |
@@ -128,7 +170,10 @@ centered variation into approximately one dominant direction, while VICReg
 preserves a broader and better-conditioned spectrum. The larger hierarchical
 coordinate scale is therefore not evidence of healthier geometry.
 
-## Frozen validation selection
+## Historical frozen validation selection (withdrawn before test access)
+
+This record is retained for auditability only. It was superseded when the
+validation phase was reopened, as documented immediately below.
 
 - Selection timestamp: December 12, 2026, before any protected-test request.
 - Selected method: hierarchical SIGReg.

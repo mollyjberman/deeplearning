@@ -92,6 +92,45 @@ than retroactively claimed as an evaluated baseline.
 
 ## 4. Results
 
+### Final experiment table
+
+| Method (5,000 updates) | Linear mean | kNN mean | Prediction MSE | RankMe | Condition |
+|---|---:|---:|---:|---:|---:|
+| Hierarchical | 0.2354 +/- 0.0196 | 0.5011 +/- 0.0200 | **0.0225 +/- 0.0026** | 2.861 +/- 0.115 | 30,656 +/- 2,090 |
+| VICReg | 0.3706 +/- 0.0072 | 0.3864 +/- 0.0192 | 0.0922 +/- 0.0118 | 15.372 +/- 1.433 | 854 +/- 128 |
+| Site-VICReg | **0.2328 +/- 0.0195** | **0.2507 +/- 0.0234** | 0.9576 +/- 0.0524 | **47.258 +/- 1.061** | **174 +/- 4** |
+
+Values are validation means and sample standard deviations over seeds 42, 43,
+and 44. Alpha and zeta are averaged arithmetically for each aggregate probe.
+The per-seed results and complete pilot ledger are in `METRICS.md`.
+
+![Confirmed probe and prediction tradeoff](figures/confirmed_tradeoff.png)
+
+### Research narrative
+
+The experiments reveal three regimes. The supplied baselines show that VICReg
+preserves neighborhoods better than prediction-only or SIGReg, but does not
+make the physical parameters especially accessible. Hierarchical SIGReg adds
+global, local, and transition constraints. Factorial ablations identify the
+dynamic term as the main source of its linear-probe improvement, while its low
+prediction error confirms a strong predictive JEPA. That gain is narrow:
+global pooling is poorly conditioned and kNN is worse than VICReg.
+
+Site-VICReg regularizes the latent-site population directly. Across three long
+runs it has the best linear and kNN probe MSE, highest effective rank, and
+lowest condition number. The cost is a large prediction error because the
+variance/covariance penalty dominates training. Increasing the prediction
+coefficient to 10 or 20 repairs part of that error in pilots but gives back the
+downstream benefit, so coefficient scaling alone is not sufficient. Dual heads
+remain low-rank, and correct trajectory conditioning does not beat shuffled or
+no-code controls. The remaining hypothesis is separation: reduce covariance
+pressure, restrict it to the encoder, or ramp it gradually. Those jobs are
+pending and are not presented as results.
+
+![Confirmed embedding geometry](figures/confirmed_geometry.png)
+
+![Matched pilot landscape](figures/pilot_tradeoff_landscape.png)
+
 | Method | Linear alpha | Linear zeta | Linear mean | kNN mean | Runtime |
 |---|---:|---:|---:|---:|---:|
 | Prediction-only | 0.1440 | 0.5194 | 0.3317 | 0.4559 | 00:03:04 |
@@ -152,11 +191,11 @@ and Python/NumPy/PyTorch/CUDA random states. Slurm jobs request requeue support,
 and deterministic extraction verifies architecture compatibility, finite
 embeddings, unique sample IDs, and the 1024-dimensional limit before an atomic
 NPZ write. Job IDs, validation receipts, per-seed confirmation results, and
-artifact hashes are recorded in `METRICS.md`. The selected artifact is
-hierarchical seed 43 at exactly 5,000 updates, chosen before protected-test
-access by the preregistered lowest-validation-linear-MSE rule. Its validation
-linear mean MSE is `0.2141`, and its artifact SHA-256 is
-`b1cfc2118308879edd2e84f977de19a56dda35d3a3661643b347df261a7d7aba`.
+artifact hashes are recorded in `METRICS.md`. Hierarchical seed 43 was
+temporarily frozen before validation was reopened, but no protected-test score
+was accessed and that choice is no longer current. Final selection must wait
+for the preregistered pending pilots or explicitly close the candidate set
+using validation evidence only.
 
 ## 7. Limitations and conclusion
 
@@ -171,11 +210,13 @@ linear mean MSE is `0.2141`, and its artifact SHA-256 is
   complete; they do not retroactively alter the required baseline comparison.
 - Test metrics are reported only after the selection rule is frozen.
 
-The confirmed result is a reproducible tradeoff rather than a universal win:
-hierarchical SIGReg improves linear recovery of the physical parameters, while
-VICReg preserves broader geometry and improves kNN regression. This motivates
-future architecture-matched dual-head experiments that preserve a broad global
-subspace alongside a dynamically predictive subspace.
+The confirmed result is a reproducible tradeoff rather than a universal win.
+Hierarchical SIGReg is the strongest latent predictor but concentrates global
+variation into a narrow subspace. Site-VICReg is the strongest frozen
+representation on both probes and global geometry, but its prediction error is
+too high for an unqualified JEPA win. The pending covariance, encoder-only,
+and ramp pilots test whether those properties can be reconciled; until then,
+they remain proposed experiments rather than results.
 
 ## Statement of Contributions
 

@@ -4,7 +4,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=24G
+#SBATCH --mem=16G
 #SBATCH --time=01:00:00
 #SBATCH --requeue
 #SBATCH --output=/scratch/mjb9467/fall26/logs/%x-%j.out

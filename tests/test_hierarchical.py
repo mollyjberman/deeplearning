@@ -344,6 +344,33 @@ def test_site_vicreg_hybrid_reports_geometry_terms_and_backpropagates():
     assert "site_vicreg_cov_loss" in metrics
 
 
+def test_site_only_comparator_is_prediction_plus_sampled_vicreg():
+    loss_fn = build_jepa_loss(
+        "hierarchical_site_vicreg",
+        sim_coeff=2,
+        global_coeff=0,
+        local_coeff=0,
+        dynamic_coeff=0,
+        site_vicreg_coeff=1,
+        std_coeff=40,
+        cov_coeff=2,
+        num_local_samples=16,
+    )
+    prediction, target, context = make_latents(requires_grad=True)
+    metrics = loss_fn(prediction, target, context=context)
+
+    zero = metrics["global_loss"].new_zeros(())
+    torch.testing.assert_close(metrics["global_loss"], zero)
+    torch.testing.assert_close(metrics["local_loss"], zero)
+    torch.testing.assert_close(metrics["dynamic_loss"], zero)
+    torch.testing.assert_close(
+        metrics["loss"], 2 * metrics["repr_loss"] + metrics["site_vicreg_loss"]
+    )
+    metrics["loss"].backward()
+    assert prediction.grad is not None and torch.isfinite(prediction.grad).all()
+    assert target.grad is not None and torch.isfinite(target.grad).all()
+
+
 def test_context_target_site_vicreg_does_not_regularize_prediction():
     loss_fn = build_jepa_loss(
         "hierarchical_site_vicreg",

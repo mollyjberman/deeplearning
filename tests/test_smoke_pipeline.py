@@ -213,6 +213,26 @@ def test_site_vicreg_confirmation_uses_validation_only_extraction():
     assert "jobs/extract_embeddings.slurm" not in submit
 
 
+def test_posthoc_site_only_comparator_is_matched_and_validation_only():
+    root = Path(__file__).resolve().parents[1]
+    submit = (root / "scripts/submit_posthoc_site_only_confirmation.sh").read_text()
+    score = (root / "jobs/score_posthoc_site_only.slurm").read_text()
+
+    assert "for seed in 42 43 44" in submit
+    assert "train.global_coeff=0 train.local_coeff=0 train.dynamic_coeff=0" in submit
+    assert "train.site_vicreg_coeff=1" in submit
+    assert "train.sim_coeff=2" in submit
+    assert "train.std_coeff=40 train.cov_coeff=2" in submit
+    assert "train.num_local_samples=256" in submit
+    assert "+train.max_steps=5000" in submit
+    assert "+train.lr_scheduler_warmup_steps=100" in submit
+    assert "jobs/extract_validation_embeddings.slurm" in submit
+    assert "posthoc_not_selection" in submit
+    assert "score_validation_only.py" in score
+    assert 'key.endswith("_test")' in score
+    assert "--test" not in score
+
+
 def test_confirmation_continuations_resume_without_overwriting_source_runs():
     root = Path(__file__).resolve().parents[1]
     submit = (root / "scripts/submit_confirmation_continuations.sh").read_text()

@@ -56,6 +56,7 @@ must not be rerun.
 | `submit_predictor_calibration.sh` | Run matched seed-44 predictor calibration and before/after clean audits |
 | `submit_frozen_artifact.sh` | Submit the single guarded full-split export after validation closes |
 | `submit_posthoc_noise_policy_matrix.sh` | Run matched clean versus noisy-context/clean-target pilots for three objectives, with validation scoring and geometry diagnostics |
+| `submit_posthoc_site_only_confirmation.sh` | Run the post-freeze three-seed, 5,000-update prediction plus sampled-site VICReg causal comparator |
 
 ## Common validation commands
 
@@ -93,6 +94,17 @@ six seed-42/160-update jobs plus train/validation-only extraction, scoring, and
 label-free diagnostics. Do not pull a different commit until its dependent
 jobs finish; commit guards deliberately reject mixed-code results. This is
 post-hoc analysis and cannot replace the frozen audit submission.
+
+Run the full-budget sampled-site-only causal comparator with:
+
+```bash
+bash scripts/submit_posthoc_site_only_confirmation.sh
+```
+
+This keeps the confirmed prediction coefficient, site count, inner variance
+and covariance weights, architecture, schedule, resolution, and seeds while
+setting the global, local, and dynamic coefficients to zero. It extracts and
+scores train/validation only and is permanently marked `posthoc_not_selection`.
 
 ## Experiment submission
 

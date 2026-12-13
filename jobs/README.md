@@ -17,6 +17,8 @@
 | `trajectory_grouped_sensitivity.slurm` | Post-hoc equal-trajectory validation analysis over the nine frozen confirmation artifacts | CPU |
 | `score_posthoc_noise_policy.slurm` | Validation-only scoring for the matched asymmetric-noise pilot | CPU |
 | `diagnose_posthoc_noise_policy.slurm` | Label-free geometry diagnostics for the asymmetric-noise pilot | CPU |
+| `score_posthoc_site_only.slurm` | Validation-only scoring for the three-seed sampled-site-only comparator | CPU |
+| `diagnose_posthoc_site_only.slurm` | Label-free diagnostics for the sampled-site-only comparator | CPU |
 
 All jobs use the course Slurm account and request requeue support. Training and
 extraction logs are written under `/scratch/mjb9467/fall26/logs`. Test scoring
@@ -71,6 +73,17 @@ This crosses clean and raw context-noise `0.1`/clean-target training with
 Site-VICReg, VICReg, and hierarchical SIGReg. It uses seed 42 for 160 updates,
 extracts only clean train/validation embeddings, and labels every result as
 post-hoc evidence that cannot alter `audit.npz`.
+
+Submit the full-budget sampled-site-only causal comparator with:
+
+```bash
+bash scripts/submit_posthoc_site_only_confirmation.sh
+```
+
+The three training runs use seeds 42--44 and 5,000 updates. Dependent jobs
+extract only train/validation embeddings, score the frozen probes, and compute
+label-free geometry diagnostics. The experiment is post-freeze and cannot
+change the selected audit artifact.
 
 Monitor a submitted job and its logs with:
 

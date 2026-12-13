@@ -131,6 +131,28 @@ between prediction and target rather than unpredictable marginal variance. It
 should replace the existing anti-collapse stack in one matched pilot, not be
 added as another unnormalized penalty.
 
+### Sampled-site VICReg-only causal comparator
+
+The cleanest causal ablation removes global SIGReg, local SIGReg, and the
+transition variance term while retaining the confirmed JEPA prediction loss
+and sampled-site VICReg term:
+
+\[
+L = 2L_{\mathrm{pred}} + L_{\mathrm{site}},
+\qquad
+L_{\mathrm{site}} = 40L_{\mathrm{var}} + 2L_{\mathrm{cov}}.
+\]
+
+It uses 256 matched prediction/target sites, the supplied encoder and
+predictor, 224 resolution, batch size 8, a 100-update warmup, 5,000 total
+updates, and seeds 42--44. The experiment is a post-freeze explanation test:
+it cannot alter `audit.npz`, the selected checkpoint, or the protected-test
+receipt. If it matches the full Site-VICReg objective, the sampled-site term
+explains the confirmed improvement and the hierarchy should not receive causal
+credit. If it is materially worse across seeds, the result supports an added
+contribution from the multiscale terms. The guarded launcher is
+`scripts/submit_posthoc_site_only_confirmation.sh`.
+
 ### Mean-plus-standard-deviation pooling
 
 As a secondary representation audit, concatenate each channel's site mean and

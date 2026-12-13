@@ -8,9 +8,9 @@ Target: 3:45–3:55
 
 ## Central claim
 
-Preventing collapse and learning an accurate predictive JEPA are related but
-different objectives; the best model must preserve representation quality and
-prediction fidelity.
+Preventing collapse can expose substantially more physical information while
+making the representation harder for the JEPA predictor to forecast. A useful
+JEPA must preserve both informative variation and predictive alignment.
 
 ## Slide 1 — Question (0:00–0:25)
 
@@ -20,15 +20,14 @@ governing physics without collapsing?”
 **Say:**
 
 “Can a model learn the physical state of an active fluid without seeing its
-governing parameters? I train a joint-embedding predictive architecture, or
-JEPA, to predict future representations from past observations. I ask whether
-the frozen embedding exposes alpha and zeta while preserving useful variation
-globally, locally, and across transitions.”
+governing parameters? My result is that preventing collapse can dramatically
+improve the physical information in a JEPA embedding, but it can also make that
+embedding harder to predict. The model therefore has to preserve both useful
+variation and predictive alignment.”
 
 ## Slide 2 — Evaluation contract (0:25–0:55)
 
-**Visual:** Four context frames → encoder → predictor → target embedding. Put
-alpha and zeta after a large “freeze encoder” divider.
+**Visual:** Insert `figures/presentation/evaluation_contract.svg`.
 
 **Say:**
 
@@ -39,23 +38,25 @@ the unchanged course scorer for linear and nearest-neighbor regression. Lower
 MSE is better. I reserve the test split for one final evaluation and use
 validation only for development and selection.”
 
-## Slide 3 — Baselines and failure modes (0:55–1:25)
+## Slide 3 — The collapse problem (0:55–1:20)
 
-**Visual:** Prediction-only, VICReg, supplied SIGReg, corrected SIGReg. Under
-each, show the collapse mechanism or constraint in one phrase.
+**Visual:** Insert `figures/presentation/collapse_baselines.svg`. Put the
+legacy/corrected SIGReg implementation note in a small footer rather than a
+fourth column.
 
 **Say:**
 
-“Prediction alone admits a constant solution. VICReg counters collapse with
-variance and covariance constraints. I preserve the supplied SIGReg as a
-legacy control and evaluate a corrected version that treats latent sites as
-samples and advances checkpointed projection directions. These are required
-baselines, not my contribution. Their audit showed that probe quality,
-neighborhood quality, and spectral non-collapse can disagree.”
+“Prediction alone admits a constant solution. VICReg counters it with
+feature-wise variance and covariance constraints. Hierarchical SIGReg instead
+matches distributions at several spatial and temporal scales. I also preserve
+the supplied SIGReg as a legacy control and correct its projection lifecycle.
+These are baselines, not my contribution. Their audit shows that prediction,
+probe quality, and spectral non-collapse can disagree.”
 
-## Slide 4 — Proposed objective (1:25–2:05)
+## Slide 4 — Proposed objective (1:20–1:55)
 
-**Visual:** Show the equation and five small tensor diagrams.
+**Visual:** Insert `figures/presentation/multiscale_objective.svg` and reveal
+its three lower overlays sequentially.
 
 \[
 L=2L_{\mathrm{pred}}+L_{\mathrm{global}}+L_{\mathrm{local}}
@@ -64,25 +65,24 @@ L=2L_{\mathrm{pred}}+L_{\mathrm{global}}+L_{\mathrm{local}}
 
 **Say:**
 
-“My method constrains collapse at several scales. Prediction matches the full
-predicted and target tensors. Global SIGReg acts on pooled vectors, local
-SIGReg acts on 256 sampled sites, and the dynamic term floors variance in
-context-to-target transitions. Site-VICReg adds variance and covariance
-regularization to prediction and target sites. Every term is label-free.”
+“My method constrains collapse at several scales. Prediction still matches the
+full predicted and target tensors. A global term acts on pooled vectors, local
+and dynamic terms preserve spatial and transition variation, and Site-VICReg
+applies variance and covariance regularization to sampled prediction and
+target sites. Every term is label-free.”
 
-## Slide 5 — Three-seed confirmation (2:05–3:05)
+## Slide 5 — Result and measured tradeoff (1:55–3:05)
 
-**Visual:** Use `confirmed_tradeoff.png`, followed briefly by
-`confirmed_geometry.png`. State “validation, 5,000 updates, seeds 42–44.”
+**Visual:** Insert `figures/presentation/confirmed_result.svg`. Reveal the two
+probe panels first, then the geometry and frozen-encoder calibration callouts.
 
 **Say:**
 
 “I confirmed hierarchical SIGReg, VICReg, and Site-VICReg for 5,000 updates on
 seeds 42, 43, and 44. Site-VICReg gives the strongest frozen representation.
 Its linear mean MSE is 0.233, compared with 0.371 for VICReg, and its nearest-
-neighbor MSE is 0.251, compared with 0.386. It also increases effective rank
-from 15.4 for VICReg and 2.9 for hierarchical SIGReg to 47.3, while reducing
-the condition number to about 174.
+neighbor MSE is 0.251, compared with 0.386. It raises effective rank from 15.4
+to 47.3 and lowers the condition number from about 854 to 174.
 
 “But this is not an unqualified win. A clean normalized audit shows that
 hierarchical SIGReg is the strongest latent predictor, followed by VICReg.
@@ -92,25 +92,23 @@ and calibrating only the predictor raises clean skill to 0.79 while preserving
 the encoder bit-for-bit. This identifies an optimization tradeoff rather than
 collapse or missing predictive information.”
 
-## Slide 6 — Conclusion and limitations (3:05–3:50)
+## Slide 6 — Conclusion (3:05–3:45)
 
-**Visual:** Three lines: strongest representation, measured tradeoff, honest
-limitations. Add the final receipt only after the method is frozen.
+**Visual:** Three large lines: strongest frozen representation; non-collapse is
+not predictive alignment; predictor calibration recovers much of the gap.
+Place “three seeds; repeated validation selection” in a small limitations
+footer. Add the final receipt only after the method is frozen.
 
 **Say:**
 
-“The main result is that Site-VICReg improves linear recovery, neighborhood
-regression, and global embedding geometry while retaining positive clean
-prediction skill. Predictor calibration recovers much of the prediction gap
-without changing the representation. This separates two notions that training
-loss alone can hide: non-collapse and predictive alignment.
-
-“The evidence uses only three seeds, and repeated validation experiments create
-selection bias. Sites from the same trajectory are correlated, and zeta
-remains harder than alpha. Dual-head and trajectory-code pilots did not pass
-their controls. I keep negative experiments separate from confirmed results.
-The broader lesson is that anti-collapse must preserve the right
-information without replacing the predictive task it should support.”
+“Site-VICReg gives the strongest frozen representation: it improves linear
+recovery, neighborhood regression, and embedding geometry while retaining
+positive clean prediction skill. Predictor-only calibration recovers much of
+the prediction gap without changing the encoder. The evidence is limited to
+three seeds and repeated validation selection, and zeta remains harder than
+alpha. The lesson is that preventing collapse is not enough: a useful JEPA
+representation must preserve physically meaningful variation while remaining
+predictable.”
 
 ## Final receipt insertion — only after freezing
 
@@ -131,4 +129,7 @@ in the footer without reading it aloud.
 - [ ] Every plot says validation or test and labels lower MSE as better.
 - [ ] No smoke result is presented as scientific evidence.
 - [ ] Slides use at least 28-point text and avoid terminals or source code.
+- [ ] Slides use one visual concept at a time and do not require reading while
+      listening.
+- [ ] Opening and final sentence are memorized; delivery is slow and audible.
 - [ ] Final recording is audible, legible, and no longer than four minutes.

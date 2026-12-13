@@ -4,6 +4,9 @@ All human-facing deliverables are maintained as Markdown until final export.
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md): consolidated record of completed work,
   current experiments, supported claims, and assignment compliance.
+- [MODEL_SUMMARY.md](MODEL_SUMMARY.md): concise description of the selected
+  model, baseline comparison, advantages, disadvantages, and assignment
+  compliance.
 
 - [FINAL_REPORT.md](FINAL_REPORT.md): report draft and verified-results table.
 - [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md): timed presentation outline and script.

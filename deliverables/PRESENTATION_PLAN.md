@@ -6,36 +6,66 @@ candidate set closes and the guarded test evaluation runs once.
 
 ## Slide assets
 
-1. **Question:** one active-matter frame and the claim “anti-collapse must
-   preserve physically useful, predictable information.”
-2. **Evaluation contract:** context frames → JEPA → frozen pooled embedding →
-   validation probe. Put alpha and zeta strictly after the freeze divider.
-3. **Baseline audit:** prediction-only, VICReg, legacy SIGReg, corrected SIGReg;
-   identify the repaired projection lifecycle as an implementation correction.
-4. **Proposal:** show prediction, global, local, dynamic, and Site-VICReg
-   terms. Distinguish the project composition from the borrowed VICReg and
-   SIGReg formulas.
-5. **Evidence:** use `figures/confirmed_tradeoff` and
-   `figures/confirmed_geometry`. State the three-seed, 5,000-update validation
-   means: Site-VICReg linear `0.2328`, kNN `0.2507`, RankMe `47.3`; VICReg
-   linear `0.3706`, kNN `0.3864`, RankMe `15.4`.
-6. **Conclusion:** state that Site-VICReg is the strongest frozen
-   representation, qualify the raw noisy-validation prediction loss, present
-   the clean audit if complete, and add the one-time test receipt only after
-   selection is frozen.
+1. **Question:** use one real active-matter frame exported from the provided
+   dataset, with the short claim “anti-collapse must preserve physically
+   useful, predictable information.” Do not use a synthetic flow image. State
+   the measured tradeoff in the opening: stronger physical information can
+   make the latent state harder for the JEPA predictor to forecast.
+2. **Evaluation contract:** insert
+   `figures/presentation/evaluation_contract.svg`. It places alpha and zeta
+   strictly after the freeze divider and visually separates training,
+   validation selection, and the one-time test.
+3. **Collapse problem:** insert
+   `figures/presentation/collapse_baselines.svg`. It uses only three visual
+   columns: prediction-only, VICReg, and hierarchical SIGReg. Keep the
+   legacy/corrected projection-lifecycle distinction in the spoken narration
+   or a small footer.
+4. **Proposal:** insert `figures/presentation/multiscale_objective.svg`. Reveal
+   its three lower overlays in sequence: pooled global; local and transition;
+   sampled-site variance and covariance. Distinguish the project composition
+   from the borrowed VICReg and SIGReg formulas verbally.
+5. **Evidence and tradeoff:** insert
+   `figures/presentation/confirmed_result.svg`. This presentation-specific
+   figure contains the verified three-seed, 5,000-update validation means,
+   geometry callouts, and predictor-calibration result. Use this instead of
+   displaying the much denser `figures/confirmed_tradeoff` and
+   `figures/confirmed_geometry` figures back-to-back.
+6. **Conclusion:** use three large lines only: strongest frozen
+   representation; non-collapse is not predictive alignment; predictor
+   calibration recovers much of the gap. Put “three seeds; repeated validation
+   selection” in a small footer. Add the one-time test receipt only after the
+   frozen artifact has been evaluated.
+
+The generated SVG files are preferred for slides because they remain sharp at
+any scale. Matching PNG copies are available for video editors that do not
+support SVG. Rebuild them with:
+
+```bash
+python scripts/build_presentation_assets.py
+```
 
 ## Recording checklist
 
 - Target 3:45–3:55 and rehearse once with a visible timer.
 - Use at least 28-point text and no terminal screenshots.
+- Memorize the opening and final sentence.
+- Speak slowly and audibly; do not accelerate through the result slide.
+- Use one visual concept at a time so the audience never has to choose between
+  reading and listening.
 - Label 160-update results as pilot screens and the 5,000-update results as
   confirmation.
 - Distinguish physical-parameter accessibility from non-collapse.
 - Do not inspect held-out test performance before freezing the method,
   checkpoint, pooling rule, and selection rationale.
 
-## Final values still required
+## Completed analysis
 
-- Clean prediction audit interpretation.
-- Final selection declaration and selected checkpoint SHA-256.
+- Clean prediction audit: original Site-VICReg clean full-latent skill is
+  approximately `0.51`; frozen-encoder predictor calibration raises it to
+  approximately `0.79` while preserving the encoder bit-for-bit.
+- Final selection: Site-VICReg seed 44, as recorded in
+  `FROZEN_SELECTION.md`.
+
+## Final submission values still required
+
 - `audit.npz` SHA-256 and official one-time test receipt.

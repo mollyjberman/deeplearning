@@ -143,9 +143,9 @@ global pooling is poorly conditioned and kNN is worse than VICReg.
 
 Site-VICReg regularizes the latent-site population directly. Across three long
 runs it has the best linear and kNN probe MSE, highest effective rank, and
-lowest condition number. Its raw noisy-validation latent prediction MSE is
-large, but that quantity is confounded by independently sampled target noise
-and objective-dependent latent scale. Increasing the prediction coefficient
+lowest condition number among the evaluated methods. Its raw noisy-validation
+latent prediction MSE is large, but that quantity is confounded by independently
+sampled target noise and objective-dependent latent scale. Increasing the prediction coefficient
 repairs part of the raw error in pilots but gives back the downstream benefit,
 so coefficient scaling alone is not sufficient. Reducing covariance pressure
 and ramping the site term did not improve the tradeoff. Encoder-only
@@ -155,8 +155,9 @@ low-rank, and correct trajectory conditioning does not beat shuffled or
 no-code controls. The completed clean audit shows positive Site-VICReg
 prediction skill but weaker alignment than VICReg and hierarchical SIGReg.
 Predictor-only calibration lowers full and pooled normalized MSE by about 56%
-while preserving the encoder bit-for-bit, locating much of the gap in joint
-optimization rather than missing predictable information.
+while preserving the encoder bit-for-bit. This is consistent with much of the
+gap arising during joint optimization rather than from missing predictable
+information, but the diagnostic does not prove that causal account.
 
 ![Confirmed embedding geometry](figures/confirmed_geometry.png)
 
@@ -246,6 +247,10 @@ in `FROZEN_SELECTION.md`.
 - Only three seeds were used for the long confirmation.
 - Windows and latent sites drawn from the same physical trajectory are
   correlated, so they are not independent samples.
+- A post-freeze, trajectory-grouped validation sensitivity protocol was added
+  to test whether unequal numbers of overlapping windows drive the comparison.
+  It is explicitly post-hoc, cannot alter selection, and does not make
+  trajectories from a shared simulation file independent.
 - Zeta remains harder to recover than alpha for every leading confirmed model.
 - Some older exploratory runs predate component-level prediction logging and
   cannot support the same loss-decomposition audit.
@@ -263,11 +268,13 @@ in `FROZEN_SELECTION.md`.
 The confirmed result is a reproducible representation win with a prediction
 caveat rather than a universal win. Hierarchical SIGReg has the lowest raw
 noisy-validation prediction MSE but concentrates global variation into a
-narrow subspace. Site-VICReg is the strongest frozen representation on both
-probes and global geometry. The clean audit establishes positive prediction
-skill, and frozen-encoder calibration shows that joint optimization explains a
-large part of the remaining gap. The completed covariance, encoder-only, and
-ramp pilots do not displace the three-seed confirmed candidate.
+narrow subspace. Site-VICReg is the strongest frozen representation among the
+evaluated methods on both probes and global geometry. The clean audit
+establishes positive prediction skill, and frozen-encoder calibration supports
+the interpretation that joint optimization explains a large part of the
+remaining gap; it does not prove that interpretation. The completed covariance,
+encoder-only, and ramp pilots do not displace the three-seed confirmed
+candidate.
 
 ## Statement of Contributions
 

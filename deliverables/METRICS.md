@@ -6,8 +6,9 @@ The frozen submission method is **Site-VICReg seed 44**. At 5,000 updates over
 three seeds, Site-VICReg improves both validation probes and global embedding
 geometry. Clean prediction audits show that it remains predictive but is less
 aligned than VICReg and hierarchical SIGReg. Predictor-only calibration
-recovers much of that gap without changing the encoder, identifying joint
-optimization conflict rather than complete loss of predictable information.
+recovers much of that gap without changing the encoder. This supports a joint-
+optimization explanation rather than complete loss of predictable information,
+but does not establish that explanation causally.
 
 ### Final protected-test result
 
@@ -77,6 +78,42 @@ diagnostics, and no-more-tuning contract are recorded in
 | Separation | Covariance 1.0 / 0.5 | 160 | 0.2681 / 0.2953 | 0.3352 / 0.3542 | Lower covariance pressure does not improve the tradeoff |
 | Separation | Encoder-only | 160 | 0.2324 | 0.3230 | Raw prediction improves; kNN and geometry remain weaker |
 | Separation | Ramp100 | 160 | 0.2311 | 0.3471 | Nearly reproduces the original Site pilot |
+
+The audit ledger contains at least **31 distinct short-run training
+configurations** and **39 validation-scored artifacts or exported views**.
+The latter count is larger because one dual-head training run produced three
+views and three trajectory-code training modes produced nine views. The count
+includes five required controls, five research variants, five completed
+geometry screens, three missing-factorial cells, one dual-head model, three
+trajectory-code modes, three Site-VICReg coefficients, two prediction-balance
+pilots, two covariance pilots, and two separation pilots. It is a conservative
+exposure count, not a claim that these validation observations are independent.
+This repeated use is why final validation performance is reported as selected
+evidence rather than an untouched generalization estimate.
+
+## Post-hoc trajectory-grouped sensitivity protocol
+
+After the submission was frozen, a non-selective sensitivity analysis was
+specified to test whether overlapping windows drive the comparison. Sample IDs
+have the form `file_id:object_id:t0`; the training data contract defines
+`file_id:object_id` as one trajectory. The analysis:
+
+1. reproduces each train-fitted probe and selects its ridge penalty or neighbor
+   count once on the complete validation split, exactly as in the existing
+   validation workflow;
+2. freezes validation predictions before any resampling;
+3. averages squared alpha and zeta errors within each trajectory and then gives
+   every trajectory equal weight; and
+4. uses paired trajectory-bootstrap draws to report baseline-minus-Site-VICReg
+   differences and percentile intervals.
+
+This post-hoc analysis cannot alter the selected seed, checkpoint, artifact,
+pooling, or protected-test result. It addresses within-trajectory window
+dependence only; it does not remove repeated-validation bias, supply additional
+training seeds, or guarantee independence between trajectories stored in the
+same file. The executable protocol is
+`scripts/trajectory_grouped_sensitivity.py`; its generated report must be added
+here only after the saved JSON and Markdown outputs have been reviewed.
 
 ## Experiment contract
 

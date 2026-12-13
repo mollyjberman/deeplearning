@@ -20,6 +20,8 @@
 | `submit_site_vicreg_separation_pilots.sh` | Exploratory encoder-only and ramped Site-VICReg pilots |
 | `audit_clean_prediction.py` | Stream clean raw, normalized, persistence, cosine, and pooled predictor diagnostics |
 | `submit_clean_prediction_audit.sh` | Compare confirmed seed-42 Site-VICReg, hierarchical, and VICReg prediction |
+| `trajectory_grouped_sensitivity.py` | Post-hoc validation sensitivity check that freezes the existing probes, equal-weights trajectories, and reports paired cluster-bootstrap intervals |
+| `run_trajectory_grouped_sensitivity.sh` | Run the fixed nine-artifact, three-seed trajectory sensitivity matrix without opening the test split |
 | `calibrate_frozen_predictor.py` | Train only a frozen encoder's predictor and verify encoder integrity |
 | `submit_predictor_calibration.sh` | Run matched seed-44 predictor calibration and before/after clean audits |
 | `submit_frozen_artifact.sh` | Submit the single guarded full-split export after validation closes |

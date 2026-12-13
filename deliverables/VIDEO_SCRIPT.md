@@ -84,7 +84,8 @@ and frozen-encoder calibration in that order.
 **Say:**
 
 “I confirmed hierarchical SIGReg, VICReg, and Site-VICReg for 5,000 updates on
-seeds 42, 43, and 44. Site-VICReg gives the strongest frozen representation.
+seeds 42, 43, and 44. Site-VICReg gives the strongest frozen representation
+among the evaluated methods.
 Its linear mean MSE is 0.233, compared with 0.371 for VICReg, and its nearest-
 neighbor MSE is 0.251, compared with 0.386. It raises effective rank from 15.4
 to 47.3 and lowers the condition number from about 854 to 174.
@@ -94,8 +95,8 @@ hierarchical SIGReg is the strongest latent predictor, followed by VICReg.
 Site-VICReg still beats persistence, with full-latent prediction skill 0.51,
 but its broader representation is harder to forecast. Freezing that encoder
 and calibrating only the predictor raises clean skill to 0.79 while preserving
-the encoder bit-for-bit. This identifies an optimization tradeoff rather than
-collapse or missing predictive information.”
+the encoder bit-for-bit. This supports an optimization-tradeoff explanation;
+it does not prove one.”
 
 ## Slide 6 — Conclusion (3:05–3:45)
 
@@ -106,10 +107,10 @@ footer. Show “held-out test: linear 0.2422; kNN 0.2990.”
 
 **Say:**
 
-“Site-VICReg gives the strongest frozen representation: it improves linear
-recovery relative to VICReg, neighborhood regression, and embedding geometry
-while retaining
-positive clean prediction skill. Predictor-only calibration recovers much of
+“Among the evaluated methods, Site-VICReg gives the strongest overall frozen
+representation: it improves linear recovery relative to VICReg, neighborhood
+regression, and embedding geometry while retaining positive clean prediction
+skill. Predictor-only calibration recovers much of
 the prediction gap without changing the encoder. The evidence is limited to
 three seeds and repeated validation selection, and zeta remains harder than
 alpha. The lesson is that preventing collapse is not enough: a useful JEPA

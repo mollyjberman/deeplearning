@@ -9,14 +9,15 @@ sampled latent-site scales. The frozen seed-44 encoder was selected using
 validation only, with linear mean MSE `0.2206` and kNN mean MSE `0.2259`.
 
 Across the matched three-seed confirmation, Site-VICReg has the strongest
-overall frozen representation: it substantially outperforms VICReg on linear
-and kNN regression, matches hierarchical SIGReg on linear regression, strongly
-outperforms it on kNN regression, and produces a much broader and better-
-conditioned embedding. Its cost is weaker JEPA prediction alignment. A
+overall frozen representation among the evaluated methods: it substantially
+outperforms VICReg on linear and kNN regression, matches hierarchical SIGReg on
+linear regression, strongly outperforms it on kNN regression, and produces a
+much broader and better-conditioned embedding. Its cost is weaker JEPA
+prediction alignment. A
 predictor-only calibration diagnostic recovers much of that prediction gap
-without changing the encoder, showing that the representation retains useful
-predictive information but is difficult to optimize jointly with the original
-predictor.
+without changing the encoder. This supports, but does not prove, that the
+representation retains useful predictive information that is difficult to
+optimize jointly with the original predictor.
 
 After this validation-only selection was frozen, the single protected-test
 evaluation produced linear mean MSE `0.2422` and kNN mean MSE `0.2990`
@@ -92,9 +93,9 @@ diagnostic result, not a different submitted representation.
 
 ## Advantages
 
-1. **Strongest overall frozen representation.** It has the best confirmed kNN
-   MSE and the lowest confirmed mean linear MSE, although the latter is
-   statistically close to hierarchical SIGReg.
+1. **Strongest overall frozen representation among evaluated methods.** It has
+   the best confirmed kNN MSE and the lowest confirmed mean linear MSE,
+   although the latter is statistically close to hierarchical SIGReg.
 2. **Much healthier global geometry.** RankMe increases to about `47.3`, while
    the condition number falls to about `174`. The improvement is not merely a
    larger coordinate scale.
@@ -128,6 +129,10 @@ diagnostic result, not a different submitted representation.
    but performance is not uniform across the two physical parameters.
 7. **Some ideas were only pilots.** Dual-head and trajectory-code variants did
    not pass their controls and were not expanded into the final claim.
+8. **Grouped sensitivity is post-hoc.** Equal-trajectory weighting and paired
+   trajectory bootstraps can test sensitivity to overlapping windows, but they
+   cannot undo repeated validation selection or replace uncertainty over more
+   training seeds.
 
 ## Assignment compliance
 
@@ -166,8 +171,9 @@ The final model is a 2.86M-parameter convolutional JEPA trained from scratch on
 the supplied active-matter training split with Site-VICReg, a label-free
 objective that combines latent prediction with global, local, transition, and
 sampled-site anti-collapse constraints. Across three matched 5,000-update
-seeds, it reduces linear and kNN validation MSE by 37.2% and 35.1% relative to
-VICReg, matches hierarchical SIGReg on linear recovery, halves hierarchical
+seeds, it gives the strongest overall frozen representation among the evaluated
+methods: it reduces linear and kNN validation MSE by 37.2% and 35.1% relative
+to VICReg, matches hierarchical SIGReg on linear recovery, halves hierarchical
 kNN MSE, and produces a substantially broader and better-conditioned frozen
 embedding. Its disadvantage is weaker latent prediction alignment; however,
 it still beats persistence on a clean audit, and predictor-only calibration

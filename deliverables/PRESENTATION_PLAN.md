@@ -15,18 +15,20 @@ verified validation evidence and the completed one-time held-out receipt.
    strictly after the freeze divider and visually separates training,
    validation selection, and the one-time test.
 3. **Collapse problem:** insert
-   `figures/presentation/collapse_baselines.svg`. It uses only three visual
-   columns: prediction-only, VICReg, and hierarchical SIGReg. Keep the
+   `figures/presentation/collapse_baselines.svg`. It presents prediction-only
+   as the failure mode beside VICReg and hierarchical SIGReg controls. Keep the
    legacy/corrected projection-lifecycle distinction in the spoken narration
    or a small footer.
-4. **Proposal:** insert `figures/presentation/multiscale_objective.svg`. Reveal
+4. **Proposal:** insert `figures/presentation/multiscale_objective.svg`. The
+   target branch is the same shared encoder, not an EMA encoder. Reveal
    its three lower overlays in sequence: pooled global; local and transition;
    sampled-site variance and covariance. Distinguish the project composition
    from the borrowed VICReg and SIGReg formulas verbally.
 5. **Evidence and tradeoff:** insert
    `figures/presentation/confirmed_result.svg`. This presentation-specific
    figure contains the verified three-seed, 5,000-update validation means,
-   geometry callouts, and predictor-calibration result. Use this instead of
+   geometry callout, direct clean-prediction comparison, and
+   predictor-calibration result. Reveal these sequentially. Use this instead of
    displaying the much denser `figures/confirmed_tradeoff` and
    `figures/confirmed_geometry` figures back-to-back.
 6. **Conclusion:** use three large lines only: strongest frozen

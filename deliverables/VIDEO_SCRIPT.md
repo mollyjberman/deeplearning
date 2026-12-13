@@ -40,7 +40,8 @@ validation only for development and selection.”
 
 ## Slide 3 — The collapse problem (0:55–1:20)
 
-**Visual:** Insert `figures/presentation/collapse_baselines.svg`. Put the
+**Visual:** Insert `figures/presentation/collapse_baselines.svg`. Frame
+prediction-only as the failure mode, not an anti-collapse method. Put the
 legacy/corrected SIGReg implementation note in a small footer rather than a
 fourth column.
 
@@ -56,7 +57,8 @@ probe quality, and spectral non-collapse can disagree.”
 ## Slide 4 — Proposed objective (1:20–1:55)
 
 **Visual:** Insert `figures/presentation/multiscale_objective.svg` and reveal
-its three lower overlays sequentially.
+its three lower overlays sequentially. The context and target use the same
+shared encoder; this model does not use an EMA target encoder.
 
 \[
 L=2L_{\mathrm{pred}}+L_{\mathrm{global}}+L_{\mathrm{local}}
@@ -69,12 +71,15 @@ L=2L_{\mathrm{pred}}+L_{\mathrm{global}}+L_{\mathrm{local}}
 full predicted and target tensors. A global term acts on pooled vectors, local
 and dynamic terms preserve spatial and transition variation, and Site-VICReg
 applies variance and covariance regularization to sampled prediction and
-target sites. Every term is label-free.”
+target sites. Every term is label-free. The variance and covariance formulas
+come from VICReg; my contribution is applying them to sampled spatiotemporal
+sites and composing them with the multiscale JEPA objective.”
 
 ## Slide 5 — Result and measured tradeoff (1:55–3:05)
 
-**Visual:** Insert `figures/presentation/confirmed_result.svg`. Reveal the two
-probe panels first, then the geometry and frozen-encoder calibration callouts.
+**Visual:** Insert `figures/presentation/confirmed_result.svg`. Reveal the
+linear panel, kNN panel, geometry, three-model clean prediction comparison,
+and frozen-encoder calibration in that order.
 
 **Say:**
 
@@ -102,7 +107,8 @@ footer. Show “held-out test: linear 0.2422; kNN 0.2990.”
 **Say:**
 
 “Site-VICReg gives the strongest frozen representation: it improves linear
-recovery, neighborhood regression, and embedding geometry while retaining
+recovery relative to VICReg, neighborhood regression, and embedding geometry
+while retaining
 positive clean prediction skill. Predictor-only calibration recovers much of
 the prediction gap without changing the encoder. The evidence is limited to
 three seeds and repeated validation selection, and zeta remains harder than

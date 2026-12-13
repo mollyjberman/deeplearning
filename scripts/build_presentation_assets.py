@@ -91,7 +91,7 @@ def evaluation_contract() -> None:
 
 def collapse_baselines() -> None:
     fig, ax = canvas()
-    ax.text(0.7, 8.25, "Three ways to confront collapse", fontsize=26,
+    ax.text(0.7, 8.25, "Why prediction alone is not enough", fontsize=26,
             weight="bold", color=INK)
     columns = [
         (0.7, "Prediction only", "Constant solution\ncan satisfy the task", RED, "collapse risk"),
@@ -104,7 +104,7 @@ def collapse_baselines() -> None:
         ax.text(x + 2.2, 2.42, tag.upper(), ha="center", va="center", fontsize=14,
                 weight="bold", color=color)
     ax.text(8.0, 0.75,
-            "Baselines establish that low prediction loss, probe quality, and non-collapse can disagree",
+            "Prediction quality  ≠  probe quality  ≠  non-collapse",
             ha="center", fontsize=14, color=MUTED)
     save(fig, "collapse_baselines")
 
@@ -115,7 +115,7 @@ def multiscale_objective() -> None:
             weight="bold", color=INK)
     box(ax, (0.7, 4.0), 2.6, 1.7, "Context", BLUE, subtitle="encoder")
     box(ax, (4.1, 4.0), 2.6, 1.7, "Prediction", ORANGE, subtitle="predictor")
-    box(ax, (7.5, 4.0), 2.6, 1.7, "Target", GREEN, subtitle="EMA encoder")
+    box(ax, (7.5, 4.0), 2.6, 1.7, "Target", GREEN, subtitle="shared encoder")
     arrow(ax, (3.3, 4.85), (4.1, 4.85), ORANGE)
     arrow(ax, (6.7, 4.85), (7.5, 4.85), GREEN)
     arrow(ax, (6.7, 5.2), (7.5, 5.2), INK, 1.6)
@@ -170,22 +170,22 @@ def confirmed_result() -> None:
     note = fig.add_subplot(grid[1, :])
     note.axis("off")
     callouts = [
-        (0.02, "RankMe", "15.4 → 47.3", GREEN),
-        (0.265, "Condition number", "854 → 174", GREEN),
-        (0.54, "Same frozen encoder", "predictor only", BLUE),
-        (0.77, "Clean prediction skill", "0.51 → 0.79", ORANGE),
+        (0.02, 0.25, "Healthier geometry", "RankMe 15.4 → 47.3\ncondition 854 → 174", GREEN, 12),
+        (0.295, 0.40, "Clean prediction skill", "Hier. 0.99  |  VICReg 0.88\nSite-VICReg 0.51", RED, 12),
+        (0.72, 0.26, "Frozen-encoder calibration", "Site 0.51 → 0.79\npredictor only", ORANGE, 13),
     ]
-    for x, heading, value, color in callouts:
-        patch = FancyBboxPatch((x, 0.08), 0.205, 0.78,
+    for x, width, heading, value, color, value_size in callouts:
+        patch = FancyBboxPatch((x, 0.08), width, 0.78,
                                boxstyle="round,pad=0.02,rounding_size=0.03",
                                transform=note.transAxes, facecolor=PALE, edgecolor=color,
                                linewidth=2)
         note.add_patch(patch)
-        note.text(x + 0.1025, 0.62, heading, transform=note.transAxes, ha="center",
+        note.text(x + width / 2, 0.62, heading, transform=note.transAxes, ha="center",
                   fontsize=12, color=MUTED)
-        note.text(x + 0.1025, 0.31, value, transform=note.transAxes, ha="center",
-                  fontsize=18, weight="bold", color=color)
-    fig.suptitle("Site-VICReg improves representations—prediction becomes harder",
+        note.text(x + width / 2, 0.32, value, transform=note.transAxes, ha="center",
+                  va="center",
+                  fontsize=value_size, weight="bold", color=color)
+    fig.suptitle("Site-VICReg improves probes and geometry—but weakens prediction alignment",
                  fontsize=20, weight="bold", color=INK, y=0.985)
     fig.text(0.5, 0.012, "Validation • 5,000 updates • seeds 42–44 • error bars: sample SD",
              ha="center", fontsize=11, color=MUTED)

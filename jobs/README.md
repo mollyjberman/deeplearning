@@ -13,6 +13,7 @@
 | `extract_validation_embeddings_cpu.slurm` | CPU fallback for train/validation-only frozen embedding extraction | CPU |
 | `audit_clean_prediction.slurm` | Read-only clean prediction and persistence audit | 1 A100 |
 | `calibrate_frozen_predictor.slurm` | Predictor-only calibration with a bitwise-frozen seed-44 encoder | 1 A100 |
+| `extract_frozen_artifact.slurm` | One guarded full-split export from the frozen seed-44 checkpoint | 1 A100 |
 
 All jobs use the course Slurm account and request requeue support. Training and
 extraction logs are written under `/scratch/mjb9467/fall26/logs`. Test scoring

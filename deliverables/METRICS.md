@@ -2,17 +2,16 @@
 
 ## Current evidence summary
 
-The strongest frozen representation is currently **Site-VICReg**, but the
-clean predictive comparison is not yet settled. At 5,000 updates over three
-seeds, Site-VICReg improves both validation probes and global embedding
-geometry. Its raw latent prediction error on independently noise-augmented
-validation windows is roughly an order of magnitude worse than VICReg and over
-forty times worse than hierarchical SIGReg; this comparison is confounded by
-target noise and latent scale. A clean normalized audit is pending.
+The frozen submission method is **Site-VICReg seed 44**. At 5,000 updates over
+three seeds, Site-VICReg improves both validation probes and global embedding
+geometry. Clean prediction audits show that it remains predictive but is less
+aligned than VICReg and hierarchical SIGReg. Predictor-only calibration
+recovers much of that gap without changing the encoder, identifying joint
+optimization conflict rather than complete loss of predictable information.
 
 ### Matched 5,000-update comparison (mean +/- sample SD)
 
-| Method | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean | Prediction MSE | RankMe | Condition |
+| Method | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean | Raw noisy prediction MSE | RankMe | Condition |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Hierarchical | 0.0670 +/- 0.0097 | 0.4038 +/- 0.0383 | 0.2354 +/- 0.0196 | 0.2170 +/- 0.0347 | 0.7853 +/- 0.0083 | 0.5011 +/- 0.0200 | **0.0225 +/- 0.0026** | 2.861 +/- 0.115 | 30,656 +/- 2,090 |
 | VICReg | 0.2027 +/- 0.0300 | 0.5385 +/- 0.0217 | 0.3706 +/- 0.0072 | 0.2942 +/- 0.0703 | 0.4786 +/- 0.0380 | 0.3864 +/- 0.0192 | 0.0922 +/- 0.0118 | 15.372 +/- 1.433 | 854 +/- 128 |
@@ -20,8 +19,35 @@ target noise and latent scale. A clean normalized audit is pending.
 
 Seeds are 42, 43, and 44. Each aggregate is the arithmetic mean of alpha and
 zeta MSE. Site-VICReg reduces linear mean MSE by 37.2% relative to VICReg and
-kNN mean MSE by 35.1%, but its prediction MSE is 10.4x VICReg and 42.6x
-hierarchical. No protected-test score was used.
+kNN mean MSE by 35.1%. Its raw noisy-validation prediction MSE is 10.4x VICReg
+and 42.6x hierarchical, but the clean normalized audit below is the appropriate
+predictive comparison. No protected-test score was used.
+
+### Clean prediction audit and calibration
+
+All values below use clean validation windows. Persistence skill is
+`1 - MSE(prediction,target) / MSE(context,target)`; higher is better.
+
+| Model | Full normalized MSE | Full skill | Pooled normalized MSE | Pooled skill |
+|---|---:|---:|---:|---:|
+| Hierarchical seed 42 | **0.0059** | **0.9923** | **0.0030** | **0.9887** |
+| VICReg seed 42 | 0.0678 | 0.8844 | 0.0124 | 0.7030 |
+| Site-VICReg seed 42 | 0.4783 | 0.5162 | 0.4243 | 0.3756 |
+| Site-VICReg seed 44 | 0.4773 | 0.5135 | 0.3131 | 0.4731 |
+| Site-VICReg seed 44, calibrated predictor | 0.2106 | 0.7853 | 0.1370 | 0.7695 |
+
+The calibration updates only the predictor for 500 clean training steps. Its
+receipt records a bitwise-unchanged encoder and lowers full and pooled
+normalized MSE by 55.9% and 56.3%, respectively. It is a diagnostic and does
+not create a different submitted representation.
+
+## Final frozen selection
+
+Validation is closed. Under the preregistered eligibility and kNN tie-break
+rule, Site-VICReg seed 44 is selected with validation linear mean MSE `0.2206`
+and kNN mean MSE `0.2259`. The source checkpoint, pooling rule, final
+diagnostics, and no-more-tuning contract are recorded in
+`FROZEN_SELECTION.md`. No protected-test result influenced this decision.
 
 ### Consolidated pilot ledger
 
@@ -61,7 +87,8 @@ hierarchical. No protected-test score was used.
 The pilot scheduler setting makes this a controlled early-training screen, not
 a convergence comparison. Confirmation resumed valid one-epoch checkpoints and
 continued hierarchical SIGReg and VICReg at seeds 42, 43, and 44 to exactly
-5,000 global updates, using 100 explicit warmup updates.
+5,000 global updates; Site-VICReg was trained in its own matched confirmation
+matrix. All confirmations used 100 explicit warmup updates.
 
 ## Job ledger
 

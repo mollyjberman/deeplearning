@@ -13,9 +13,20 @@ SUBMISSION_DIR="$RUNTIME_DIR/submission"
 DESTINATION="$SUBMISSION_DIR/audit.npz"
 OUTPUT="$SUBMISSION_DIR/audit-test-output.txt"
 HASHES="$SUBMISSION_DIR/audit-sha256.txt"
+EXPECTED_SOURCE=${FROZEN_ARTIFACT_PATH:-$RUNTIME_DIR/frozen-candidate/site-vicreg-s44.npz}
 
 if [[ ! -f "$SOURCE" ]]; then
   echo "Selected artifact does not exist: $SOURCE" >&2
+  exit 1
+fi
+if [[ "$(readlink -f "$SOURCE")" != "$(readlink -f "$EXPECTED_SOURCE")" ]]; then
+  echo "Refusing a source other than the frozen seed-44 artifact." >&2
+  echo "Expected: $EXPECTED_SOURCE" >&2
+  echo "Received: $SOURCE" >&2
+  exit 1
+fi
+if [[ ! -f "$PROJECT_DIR/deliverables/FROZEN_SELECTION.md" ]]; then
+  echo "Frozen selection record is missing." >&2
   exit 1
 fi
 if [[ -e "$DESTINATION" || -e "$OUTPUT" ]]; then

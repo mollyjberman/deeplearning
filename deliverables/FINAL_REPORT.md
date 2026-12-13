@@ -1,7 +1,8 @@
 # Site-Level Anti-Collapse Regularization for Physical JEPA Representations
 
-> Active report source. Validation remains open only for the recorded clean
-> prediction audits; the protected test split has not been used for selection.
+> Active report source. Validation is closed and the selected representation is
+> recorded in `FROZEN_SELECTION.md`. The protected test split has not been used
+> for selection.
 
 ## Abstract
 
@@ -17,9 +18,10 @@ linear mean MSE `0.2328 +/- 0.0195` and kNN mean MSE
 with `15.372 +/- 1.433` for VICReg and `2.861 +/- 0.115` for hierarchical
 SIGReg. Site-VICReg also has higher raw latent prediction MSE on independently
 noise-augmented validation windows. Because that measure is confounded by
-unpredictable target noise and latent scale, we treat it as a prediction caveat
-and audit clean normalized prediction separately. No protected-test result
-influenced model development or selection.
+unpredictable target noise and latent scale, we audit clean normalized
+prediction separately. Site-VICReg beats persistence, and predictor-only
+calibration recovers much of its alignment gap without changing the encoder.
+No protected-test result influenced model development or selection.
 
 ## 1. Problem and constraints
 
@@ -102,7 +104,7 @@ than retroactively claimed as an evaluated baseline.
 
 ### Final experiment table
 
-| Method (5,000 updates) | Linear mean | kNN mean | Prediction MSE | RankMe | Condition |
+| Method (5,000 updates) | Linear mean | kNN mean | Raw noisy prediction MSE | RankMe | Condition |
 |---|---:|---:|---:|---:|---:|
 | Hierarchical | 0.2354 +/- 0.0196 | 0.5011 +/- 0.0200 | **0.0225 +/- 0.0026** | 2.861 +/- 0.115 | 30,656 +/- 2,090 |
 | VICReg | 0.3706 +/- 0.0072 | 0.3864 +/- 0.0192 | 0.0922 +/- 0.0118 | 15.372 +/- 1.433 | 854 +/- 128 |
@@ -135,7 +137,11 @@ and ramping the site term did not improve the tradeoff. Encoder-only
 regularization lowered raw prediction MSE and preserved the linear probe but
 worsened kNN and remained poorly conditioned at 160 updates. Dual heads remain
 low-rank, and correct trajectory conditioning does not beat shuffled or
-no-code controls. A read-only clean, normalized prediction audit is pending.
+no-code controls. The completed clean audit shows positive Site-VICReg
+prediction skill but weaker alignment than VICReg and hierarchical SIGReg.
+Predictor-only calibration lowers full and pooled normalized MSE by about 56%
+while preserving the encoder bit-for-bit, locating much of the gap in joint
+optimization rather than missing predictable information.
 
 ![Confirmed embedding geometry](figures/confirmed_geometry.png)
 
@@ -203,10 +209,10 @@ embeddings, unique sample IDs, and the 1024-dimensional limit before an atomic
 NPZ write. Job IDs, validation receipts, per-seed confirmation results, and
 artifact hashes are recorded in `METRICS.md`. Hierarchical seed 43 was
 temporarily frozen before validation was reopened, but no protected-test score
-was accessed and that choice is no longer current. Site-VICReg seed 44 is the
-provisional candidate under the recorded selection rule. Final selection waits
-only for the registered clean-prediction and predictor-calibration audits
-before the candidate set is explicitly closed using validation evidence.
+was accessed and that choice is no longer current. Site-VICReg seed 44 is now
+frozen under the recorded selection rule, and validation is closed. The exact
+checkpoint, pooling rule, diagnostics, and no-more-tuning contract are recorded
+in `FROZEN_SELECTION.md`.
 
 ## 7. Limitations and conclusion
 
@@ -228,10 +234,10 @@ before the candidate set is explicitly closed using validation evidence.
 - Zeta remains harder to recover than alpha for every leading confirmed model.
 - Some older exploratory runs predate component-level prediction logging and
   cannot support the same loss-decomposition audit.
-- Site-VICReg's best frozen representation has high raw prediction MSE on
-  independently noise-augmented validation windows. Until the clean,
-  normalized audit completes, this is evidence of a possible tradeoff rather
-  than proof of poor clean predictive fidelity.
+- Site-VICReg's best frozen representation has weaker clean predictive
+  alignment than VICReg and hierarchical SIGReg, although it beats persistence.
+  Predictor-only calibration recovers much of the gap without changing the
+  encoder, so the diagnostic does not alter the submitted representation.
 - Burst provisioning produced many environment-retrieval requeues and delayed
   starts. Restart counts are preserved separately from useful training time.
 - Flow routing was exploratory and was not calibrated against a physical flow
@@ -243,10 +249,10 @@ The confirmed result is a reproducible representation win with a prediction
 caveat rather than a universal win. Hierarchical SIGReg has the lowest raw
 noisy-validation prediction MSE but concentrates global variation into a
 narrow subspace. Site-VICReg is the strongest frozen representation on both
-probes and global geometry. Its clean, normalized prediction audit determines
-whether the raw-loss gap reflects a genuine JEPA failure or mostly noise and
-scale. The completed covariance, encoder-only, and ramp pilots do not displace
-the three-seed confirmed candidate.
+probes and global geometry. The clean audit establishes positive prediction
+skill, and frozen-encoder calibration shows that joint optimization explains a
+large part of the remaining gap. The completed covariance, encoder-only, and
+ramp pilots do not displace the three-seed confirmed candidate.
 
 ## Statement of Contributions
 

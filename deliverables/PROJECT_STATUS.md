@@ -59,10 +59,12 @@ model, losses, and evaluation logic were not changed. Hierarchical seed 43 was
 initially frozen before test access, but that selection was withdrawn while the
 submission directory was still empty. Validation has been transparently
 reopened for a preregistered Site-VICReg matrix. That matrix and the three-seed
-confirmation are complete. Site-VICReg seed 44 is the provisional artifact
-under the fixed selection rule (linear `0.2206`, kNN `0.2259`). A final
-read-only clean-prediction audit is pending before the candidate set closes.
-No held-out test score has been requested.
+confirmation and final clean-prediction audits are complete. Site-VICReg seed
+44 is frozen under the fixed selection rule (linear `0.2206`, kNN `0.2259`).
+Predictor-only calibration reduced clean normalized prediction MSE by about 56%
+while preserving the encoder bit-for-bit, showing that the original predictor
+was under-calibrated. Calibration does not change the submitted representation.
+Validation is closed, and no held-out test score has been requested.
 
 ## Assignment compliance
 
@@ -81,12 +83,11 @@ No held-out test score has been requested.
 
 ## Remaining steps
 
-1. Complete the clean, scale-normalized prediction audit and close validation.
-2. If the audit reveals no genuine clean-prediction failure, freeze the
-   Site-VICReg seed-44 artifact under the recorded selection rule.
-3. Create `audit.npz` from exactly that frozen artifact and run
+1. Extract the full-split artifact from the frozen Site-VICReg seed-44
+   checkpoint and verify its hash and format.
+2. Create `audit.npz` from exactly that frozen artifact and run
    `python score.py --test audit.npz` once.
-4. Insert the single final test result into the video/report, export the video,
+3. Insert the single final test result into the video/report, export the video,
    and submit the required package.
 
 Detailed evidence is in `METRICS.md`, `REPRODUCIBILITY.md`,

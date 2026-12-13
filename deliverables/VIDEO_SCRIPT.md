@@ -84,32 +84,32 @@ neighbor MSE is 0.251, compared with 0.386. It also increases effective rank
 from 15.4 for VICReg and 2.9 for hierarchical SIGReg to 47.3, while reducing
 the condition number to about 174.
 
-“But this is not an unqualified win. On independently noise-augmented
-validation windows, hierarchical SIGReg has raw latent prediction MSE 0.022,
-VICReg has 0.092, and Site-VICReg has 0.958. These raw values are confounded by
-unpredictable target noise and objective-dependent latent scale, so they do not
-by themselves establish poor clean predictive fidelity. Increasing the
-prediction weight lowered this raw error in short pilots but gave back the
-probe gains. I therefore audit clean, normalized prediction separately.”
+“But this is not an unqualified win. A clean normalized audit shows that
+hierarchical SIGReg is the strongest latent predictor, followed by VICReg.
+Site-VICReg still beats persistence, with full-latent prediction skill 0.51,
+but its broader representation is harder to forecast. Freezing that encoder
+and calibrating only the predictor raises clean skill to 0.79 while preserving
+the encoder bit-for-bit. This identifies an optimization tradeoff rather than
+collapse or missing predictive information.”
 
 ## Slide 6 — Conclusion and limitations (3:05–3:50)
 
-**Visual:** Three lines: strongest representation, unresolved tradeoff, honest
+**Visual:** Three lines: strongest representation, measured tradeoff, honest
 limitations. Add the final receipt only after the method is frozen.
 
 **Say:**
 
 “The main result is that Site-VICReg improves linear recovery, neighborhood
-regression, and global embedding geometry. Its higher raw noisy-validation
-prediction loss exposes a possible tradeoff that requires a clean,
-scale-normalized audit. This separates two notions that training loss alone
-can hide: non-collapse and predictive fidelity.
+regression, and global embedding geometry while retaining positive clean
+prediction skill. Predictor calibration recovers much of the prediction gap
+without changing the representation. This separates two notions that training
+loss alone can hide: non-collapse and predictive alignment.
 
 “The evidence uses only three seeds, and repeated validation experiments create
 selection bias. Sites from the same trajectory are correlated, and zeta
 remains harder than alpha. Dual-head and trajectory-code pilots did not pass
-their controls. I keep negative and pending experiments separate from confirmed
-results. The broader lesson is that anti-collapse must preserve the right
+their controls. I keep negative experiments separate from confirmed results.
+The broader lesson is that anti-collapse must preserve the right
 information without replacing the predictive task it should support.”
 
 ## Final receipt insertion — only after freezing
@@ -125,7 +125,7 @@ in the footer without reading it aloud.
 
 ## Recording checklist
 
-- [ ] Pending experiments are incorporated with verified numbers or omitted.
+- [x] Final clean audits and calibration are incorporated with verified numbers.
 - [ ] Final method, seed, artifact hash, and receipt match `audit.npz`.
 - [ ] No training loss is substituted for official probe MSE.
 - [ ] Every plot says validation or test and labels lower MSE as better.

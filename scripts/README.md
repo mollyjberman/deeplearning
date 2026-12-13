@@ -22,6 +22,7 @@
 | `submit_clean_prediction_audit.sh` | Compare confirmed seed-42 Site-VICReg, hierarchical, and VICReg prediction |
 | `calibrate_frozen_predictor.py` | Train only a frozen encoder's predictor and verify encoder integrity |
 | `submit_predictor_calibration.sh` | Run matched seed-44 predictor calibration and before/after clean audits |
+| `submit_frozen_artifact.sh` | Submit the single guarded full-split export after validation closes |
 
 ## Experiment submission
 

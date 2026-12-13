@@ -19,6 +19,7 @@ sha256sum configs/train_activematter_fall26.yaml \
   scripts/submit_site_vicreg_confirmation.sh \
   > "$OUT/source-sha256.txt"
 cp configs/train_activematter_fall26.yaml "$OUT/source/"
+cp deliverables/FROZEN_SELECTION.md "$OUT/"
 cp jobs/*.slurm "$OUT/source/jobs/"
 cp scripts/submit*.sh "$OUT/source/scripts/"
 sha256sum jobs/*.slurm scripts/submit*.sh > "$OUT/slurm-source-sha256.txt"
@@ -49,9 +50,21 @@ CHECKPOINT_ROOT="$RUNTIME_DIR/checkpoints"
   done
 } > "$OUT/site-vicreg-checkpoint-sha256.txt"
 
-find "$RUNTIME_DIR/artifacts" "$RUNTIME_DIR/validation-artifacts" \
-  -maxdepth 1 -type f -name '*.npz' -print0 2>/dev/null \
-  | sort -z | xargs -0 -r sha256sum > "$OUT/artifact-sha256.txt"
+find \
+  "$RUNTIME_DIR/artifacts" \
+  "$RUNTIME_DIR/validation-artifacts" \
+  "$RUNTIME_DIR/frozen-candidate" \
+  "$RUNTIME_DIR/prediction-audits" \
+  "$RUNTIME_DIR/predictor-calibration" \
+  -maxdepth 1 -type f \
+  \( -name '*.npz' -o -name '*.json' -o -name '*.pt' \) \
+  -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum \
+  > "$OUT/artifact-sha256.txt"
+
+mkdir -p "$OUT/final-diagnostics"
+find "$RUNTIME_DIR/prediction-audits" "$RUNTIME_DIR/predictor-calibration" \
+  -maxdepth 1 -type f -name '*.json' -exec cp {} "$OUT/final-diagnostics/" \; \
+  2>/dev/null || true
 
 if [[ -f "$RUNTIME_DIR/compute-accounting.txt" ]]; then
   cp "$RUNTIME_DIR/compute-accounting.txt" "$OUT/"

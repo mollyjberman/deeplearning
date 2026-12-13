@@ -11,6 +11,8 @@ All human-facing deliverables are maintained as Markdown until final export.
 - [METRICS.md](METRICS.md): official validation metrics and experiment ledger.
 - [REPRODUCIBILITY.md](REPRODUCIBILITY.md): code, data, compute, and artifact record.
 - [METHOD_DEFINITION.md](METHOD_DEFINITION.md): exact objective, tensors, sampling, coefficients, and gradient paths.
+- [FROZEN_SELECTION.md](FROZEN_SELECTION.md): final validation-only method,
+  seed, checkpoint, pooling rule, diagnostics, and no-more-tuning contract.
 - [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): final freeze and submission checks.
 - [ARCHITECTURE_EXPERIMENTS.md](ARCHITECTURE_EXPERIMENTS.md): gated follow-up
   experiments and matched-control requirements.

@@ -52,7 +52,7 @@ The exact current loss and gradient paths are documented in
 
 Checkpoint hashes are machine-generated from the final scratch contents by
 `archive_reproducibility.sh`; they are not duplicated manually in this tracked
-document. The seed-44 Site-VICReg checkpoint is the provisional final source:
+document. The frozen seed-44 Site-VICReg checkpoint is the final source:
 `confirm-site-vicreg-1p0-s44-75369/checkpoint-000005000.pt`.
 
 ## Artifact record

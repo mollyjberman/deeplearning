@@ -16,13 +16,12 @@
 - [x] Required short-run baseline matrix completed successfully.
 - [x] Hierarchical, VICReg, and Site-VICReg confirmations completed for seeds
   42--44 at 5,000 updates.
-- [ ] Registered clean-prediction and predictor-calibration audits completed or
-  were explicitly excluded before validation closed.
+- [x] Registered clean-prediction and predictor-calibration audits completed.
 - [ ] Every selected checkpoint is readable and finite.
 - [ ] Deterministic embeddings contain every expected ID exactly once.
 - [ ] Official validation scorer accepted all artifacts.
 - [ ] Validation results were copied into `METRICS.md` without transcription errors.
-- [ ] Selection rule was frozen before any test evaluation.
+- [x] Selection rule and seed-44 checkpoint were frozen before test evaluation.
 - [ ] Final test scorer was run no more than required by the brief.
 
 ## Scientific integrity

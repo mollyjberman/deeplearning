@@ -4,78 +4,128 @@ Presenter: Molly Berman
 
 Team: audit
 
-Target length: 3:45–3:55, leaving a small submission margin
+Target: 3:45–3:55
 
 ## Central claim
 
-Avoiding collapse globally does not guarantee preservation of local structure or physical dynamics.
+Preventing collapse and learning an accurate predictive JEPA are related but
+different objectives; the best model must preserve representation quality and
+prediction fidelity.
 
 ## Slide 1 — Question (0:00–0:25)
 
-**Visual:** One active-matter sequence, the title, and the central claim.
+**Visual:** Active-matter sequence and: “Can a label-free JEPA recover the
+governing physics without collapsing?”
 
 **Say:**
 
-“Can a model learn the physical state of an active fluid without ever seeing its governing parameters? I train a joint-embedding predictive architecture, or JEPA, to predict future representations from past observations. My question is not only whether the embedding exposes alpha and zeta, but whether it does so without losing information globally, locally, or across time.”
+“Can a model learn the physical state of an active fluid without seeing its
+governing parameters? I train a joint-embedding predictive architecture, or
+JEPA, to predict future representations from past observations. I ask whether
+the frozen embedding exposes alpha and zeta while preserving useful variation
+globally, locally, and across transitions.”
 
-## Slide 2 — Task and evaluation contract (0:25–0:55)
+## Slide 2 — Evaluation contract (0:25–0:55)
 
-**Visual:** Four-frame context → encoder and predictor → target embedding; alpha and zeta appear only after a large “freeze encoder” divider.
-
-**Say:**
-
-“The model receives four-frame context and target windows from active-matter simulations. Alpha and zeta never enter training. After training, I freeze the encoder, globally pool its latent sites, and use the course scorer to fit linear and nearest-neighbor probes. This tests how accessible the physical parameters are. Importantly, probe MSE alone does not prove that the representation has avoided collapse, so I analyze representation statistics separately.”
-
-## Slide 3 — Baseline audit (0:55–1:30)
-
-**Visual:** Four columns: prediction-only, VICReg, legacy SIGReg, corrected SIGReg. Under legacy SIGReg, highlight “flattening” and “recreated projections.”
+**Visual:** Four context frames → encoder → predictor → target embedding. Put
+alpha and zeta after a large “freeze encoder” divider.
 
 **Say:**
 
-“I first audited four baselines. Prediction alone admits uninformative solutions. VICReg treats sampled sites as observations and channels as features. In the supplied SIGReg implementation, the whole video was flattened, and its projection module was recreated on every call, repeating rather than advancing projection directions. I preserve that behavior as a legacy control, and compare it with a corrected implementation whose projection sequence persists and advances. This repair is a baseline correction, not my scientific contribution.”
+“The model receives four-frame context and target windows from the fixed
+active-matter dataset. Alpha and zeta never enter representation training. I
+train from scratch, freeze the encoder, globally pool its latent sites, and use
+the unchanged course scorer for linear and nearest-neighbor regression. Lower
+MSE is better. I reserve the test split for one final evaluation and use
+validation only for development and selection.”
 
-## Slide 4 — Hierarchical hypothesis (1:30–2:10)
+## Slide 3 — Baselines and failure modes (0:55–1:25)
 
-**Visual:** The objective, with three small diagrams labeled global, local, and dynamic.
+**Visual:** Prediction-only, VICReg, supplied SIGReg, corrected SIGReg. Under
+each, show the collapse mechanism or constraint in one phrase.
+
+**Say:**
+
+“Prediction alone admits a constant solution. VICReg counters collapse with
+variance and covariance constraints. I preserve the supplied SIGReg as a
+legacy control and evaluate a corrected version that treats latent sites as
+samples and advances checkpointed projection directions. These are required
+baselines, not my contribution. Their audit showed that probe quality,
+neighborhood quality, and spectral non-collapse can disagree.”
+
+## Slide 4 — Proposed objective (1:25–2:05)
+
+**Visual:** Show the equation and five small tensor diagrams.
 
 \[
-L=L_{pred}+\lambda_G R_G+\lambda_L R_L+\lambda_D R_D
+L=2L_{\mathrm{pred}}+L_{\mathrm{global}}+L_{\mathrm{local}}
++L_{\mathrm{dynamic}}+L_{\mathrm{site}}.
 \]
 
 **Say:**
 
-“My hypothesis is that collapse must be constrained at the scales where useful physics lives. The global term regularizes pooled video representations, matching the vector submitted to the scorer. The local term regularizes sampled spatial sites so global averaging cannot hide spatial collapse. The dynamic term acts on context-to-target latent changes so a representation cannot remain diverse yet ignore motion. All three are label-free. They encourage informative geometry, but they do not by themselves prove physical understanding.”
+“My method constrains collapse at several scales. Prediction matches the full
+predicted and target tensors. Global SIGReg acts on pooled vectors, local
+SIGReg acts on 256 sampled sites, and the dynamic term floors variance in
+context-to-target transitions. Site-VICReg adds variance and covariance
+regularization to prediction and target sites. Every term is label-free.”
 
-## Slide 5 — Controlled comparison and results (2:10–3:05)
+## Slide 5 — Three-seed confirmation (2:05–3:05)
 
-**Visual:** A compact validation table for the five methods, followed by one plot of the most informative collapse diagnostic. Highlight only the selected row.
+**Visual:** Use `confirmed_tradeoff.png`, followed briefly by
+`confirmed_geometry.png`. State “validation, 5,000 updates, seeds 42–44.”
 
 **Say:**
 
-“I compare prediction-only, VICReg, legacy SIGReg, corrected SIGReg, and the hierarchical objective using the same architecture, seed, 224-by-224 inputs, 160 updates, pooling rule, and official scorer. These are matched short-budget runs, not claims of convergence. On validation, **[FINAL_METHOD]** achieved a linear mean MSE of **[VAL_LINEAR_MEAN]**, compared with **[BEST_BASELINE_VAL]** for the best baseline, and a k-nearest-neighbor mean MSE of **[VAL_KNN]**. Its **[DIAGNOSTIC_NAME]** was **[DIAGNOSTIC_RESULT]**. Thus the probe and collapse diagnostics **[AGREED_OR_DISAGREED]**. That distinction matters: parameter accessibility and non-collapse are related, but they are not the same claim.”
+“I confirmed hierarchical SIGReg, VICReg, and Site-VICReg for 5,000 updates on
+seeds 42, 43, and 44. Site-VICReg gives the strongest frozen representation.
+Its linear mean MSE is 0.233, compared with 0.371 for VICReg, and its nearest-
+neighbor MSE is 0.251, compared with 0.386. It also increases effective rank
+from 15.4 for VICReg and 2.9 for hierarchical SIGReg to 47.3, while reducing
+the condition number to about 174.
+
+“But this is not an unqualified win. Hierarchical SIGReg has prediction MSE
+0.022, VICReg has 0.092, and Site-VICReg has 0.958. Site-VICReg preserves a
+broader and more useful frozen embedding, but its anti-collapse penalty
+overwhelms latent prediction. Increasing the prediction weight improved
+prediction in short pilots but gave back the probe gains.”
 
 ## Slide 6 — Conclusion and limitations (3:05–3:50)
 
-**Visual:** Three lines only: result, limitation, takeaway. Put the final held-out test receipt in a small footer.
+**Visual:** Three lines: strongest representation, unresolved tradeoff, honest
+limitations. Add the final receipt only after the method is frozen.
 
 **Say:**
 
-“The main result is **[ONE_SENTENCE_EVIDENCE_BACKED_RESULT]**. A further validation-only experiment, **[RESEARCH_VARIANT_OR_OMIT]**, tests whether slow and fast channels, flow-aligned features, or explicit innovations better preserve dynamics; I include it only if it completes under the same evaluation contract. The present evidence is limited by one seed, a short training budget, noisy temporal differences, and an uncalibrated flow approximation. I selected the submission using validation results only, then evaluated the held-out test once. The submitted embedding received a test mean MSE of **[TEST_MEAN]**. The broader lesson is that anti-collapse is not merely making embeddings nonconstant. It is preserving the right information at the scales where the physics lives.”
+“The main result is that Site-VICReg improves linear recovery, neighborhood
+regression, and global embedding geometry, but does not yet reconcile those
+gains with accurate JEPA prediction. This separates two notions that training
+loss alone can hide: non-collapse and predictive fidelity.
 
-## Recording rules
+“The evidence uses only three seeds, and repeated validation experiments create
+selection bias. Sites from the same trajectory are correlated, and zeta
+remains harder than alpha. Dual-head and trajectory-code pilots did not pass
+their controls. I keep negative and pending experiments separate from confirmed
+results. The broader lesson is that anti-collapse must preserve the right
+information without replacing the predictive task it should support.”
 
-- Use at most six slides, at least 28-point text, and one conclusion per slide.
-- Do not show terminals, source code, or dense tables.
-- Label every axis and state that lower MSE is better.
-- Show validation evidence before the single held-out test receipt.
-- Omit any research variant that is incomplete or lacks a matched evaluation.
-- Rehearse at 125–135 words per minute; aim for 3:50, never over 4:00.
-- Leave about five seconds of silence before and after speaking.
+## Final receipt insertion — only after freezing
 
-## Final replacement checklist
+Do not record this sentence until the final validation candidate is frozen and
+the protected scorer has been invoked once:
 
-- [ ] Replace every bracketed field from saved scorer and diagnostic outputs.
-- [ ] Confirm the selected method matches the encoder used for `audit.npz`.
-- [ ] Never substitute training loss for official probe MSE.
-- [ ] Do not report a smoke-test result as scientific evidence.
-- [ ] Verify the final file is audible, legible, and no longer than four minutes.
+> “I selected **FINAL METHOD AND SEED** using validation only. Its single
+> held-out test evaluation produced **EXACT RECEIPT/METRIC**.”
+
+If adding this sentence would exceed four minutes, show the receipt visually
+in the footer without reading it aloud.
+
+## Recording checklist
+
+- [ ] Pending experiments are incorporated with verified numbers or omitted.
+- [ ] Final method, seed, artifact hash, and receipt match `audit.npz`.
+- [ ] No training loss is substituted for official probe MSE.
+- [ ] Every plot says validation or test and labels lower MSE as better.
+- [ ] No smoke result is presented as scientific evidence.
+- [ ] Slides use at least 28-point text and avoid terminals or source code.
+- [ ] Final recording is audible, legible, and no longer than four minutes.

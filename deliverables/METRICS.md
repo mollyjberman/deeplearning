@@ -15,6 +15,13 @@ trajectories equal weight. It preserves the Site-VICReg advantage over VICReg
 for both probes, finds no resolved linear difference from hierarchical SIGReg,
 and preserves a large Site-VICReg kNN advantage over hierarchical SIGReg.
 
+A later matched, post-freeze causal ablation removes the global, local, and
+dynamic terms while retaining prediction plus sampled-site VICReg. This
+site-only comparator matches the full objective on both probes but has much
+worse spectral geometry. The sampled-site term therefore appears sufficient
+for the downstream probe gain, while the additional hierarchy is supported as
+a geometry-improving component rather than a demonstrated probe improvement.
+
 ### Final protected-test result
 
 After validation closed and seed 44 was frozen, the official scorer was run
@@ -37,6 +44,38 @@ zeta MSE. Site-VICReg reduces linear mean MSE by 37.2% relative to VICReg and
 kNN mean MSE by 35.1%. Its raw noisy-validation prediction MSE is 10.4x VICReg
 and 42.6x hierarchical, but the clean normalized audit below is the appropriate
 predictive comparison. No protected-test score was used.
+
+### Post-freeze sampled-site-only causal comparator
+
+This validation-only experiment was run after the artifact and protected-test
+receipt were frozen. It uses the same encoder, predictor, augmentation,
+batch size, 224 resolution, 256 sampled sites, inner variance/covariance
+weights `40/2`, 100-update warmup, 5,000-update budget, and seeds 42--44 as the
+full Site-VICReg confirmation. Its objective is only
+`2 * prediction MSE + sampled-site VICReg`; global SIGReg, local SIGReg, and
+dynamic variance have coefficient zero.
+
+| Seed | Linear alpha | Linear zeta | Linear mean | kNN alpha | kNN zeta | kNN mean |
+|---:|---:|---:|---:|---:|---:|---:|
+| 42 | 0.0850 | 0.4192 | 0.2521 | 0.1689 | 0.3591 | 0.2640 |
+| 43 | 0.0667 | 0.3881 | 0.2274 | 0.1311 | 0.4212 | 0.2762 |
+| 44 | 0.0631 | 0.3234 | 0.1932 | 0.1044 | 0.3401 | 0.2223 |
+| Mean +/- sample SD | -- | -- | **0.2242 +/- 0.0296** | -- | -- | **0.2542 +/- 0.0283** |
+
+| Objective | Linear mean | kNN mean | Raw noisy prediction MSE | RankMe | Participation | Condition |
+|---|---:|---:|---:|---:|---:|---:|
+| Full Site-VICReg | 0.2328 +/- 0.0195 | **0.2507 +/- 0.0234** | 0.9576 +/- 0.0524 | **47.258 +/- 1.061** | **3.657 +/- 0.327** | **174 +/- 4** |
+| Site-only | **0.2242 +/- 0.0296** | 0.2542 +/- 0.0283 | **0.9174 +/- 0.0435** | 19.746 +/- 4.208 | 3.271 +/- 0.780 | 692 +/- 157 |
+
+The probe differences are small relative to their three-seed variation and do
+not establish superiority of either objective. The geometry difference is
+large: the full hierarchy raises RankMe by about `2.4x` and reduces the stable
+condition number by about `4x`. Thus the new evidence does not support claiming
+that the hierarchy caused the probe win. It supports the narrower mechanism:
+sampled-site VICReg is sufficient for the probe improvement, while the added
+terms substantially broaden and condition the pooled spectrum. Jobs
+`77152`, `77154`, and `77156` trained the three seeds; their dependent
+extractions, scoring, and diagnostics all completed successfully.
 
 ### Clean prediction audit and calibration
 
@@ -85,7 +124,7 @@ diagnostics, and no-more-tuning contract are recorded in
 | Separation | Ramp100 | 160 | 0.2311 | 0.3471 | Nearly reproduces the original Site pilot |
 
 The audit ledger contains at least **31 distinct short-run training
-configurations** and **39 validation-scored artifacts or exported views**.
+configurations** and **42 validation-scored artifacts or exported views**.
 The latter count is larger because one dual-head training run produced three
 views and three trajectory-code training modes produced nine views. The count
 includes five required controls, five research variants, five completed

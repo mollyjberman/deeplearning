@@ -89,6 +89,27 @@ scores, shapes, and interpretation boundary are in `FINAL_TEST_RECEIPT.md`.
 The analysis is validation-only and post-freeze. It did not reopen test or
 change the selected artifact.
 
+## Post-hoc sampled-site-only evidence
+
+- Training jobs: `77152`, `77154`, `77156` for seeds 42--44.
+- Extraction jobs: `77153`, `77155`, `77157`.
+- Validation scoring job: `77158`; diagnostics job: `77159`.
+- Training commit: `2a8df200b43b465bd185237f58f22d8ecc9b063b`.
+- Budget: 5,000 updates, 100-update warmup, batch size 8, resolution 224.
+- Objective: prediction coefficient 2 plus sampled-site VICReg coefficient 1,
+  with 256 sites and inner variance/covariance weights 40/2.
+- Disabled components: global, local, and dynamic coefficients are zero.
+- Artifacts:
+  `/scratch/mjb9467/fall26/validation-artifacts/posthoc-site-only-s{42,43,44}.npz`.
+- Scores:
+  `/scratch/mjb9467/fall26/posthoc-site-only-validation-scores.txt`.
+- Diagnostics:
+  `/scratch/mjb9467/fall26/diagnostics/posthoc-site-only-s{42,43,44}-val.json`.
+
+All eight dependent jobs completed with exit code `0:0`. The artifacts contain
+train and validation only. This experiment was run after selection and test
+freeze and cannot change `audit.npz` or its receipt.
+
 ## Compute accounting fields
 
 For every reported run, archive job ID, GPU type/count, elapsed time, restart

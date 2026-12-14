@@ -131,7 +131,7 @@ between prediction and target rather than unpredictable marginal variance. It
 should replace the existing anti-collapse stack in one matched pilot, not be
 added as another unnormalized penalty.
 
-### Sampled-site VICReg-only causal comparator
+### Sampled-site VICReg-only causal comparator — completed post-freeze
 
 The cleanest causal ablation removes global SIGReg, local SIGReg, and the
 transition variance term while retaining the confirmed JEPA prediction loss
@@ -152,6 +152,15 @@ explains the confirmed improvement and the hierarchy should not receive causal
 credit. If it is materially worse across seeds, the result supports an added
 contribution from the multiscale terms. The guarded launcher is
 `scripts/submit_posthoc_site_only_confirmation.sh`.
+
+All three seeds completed at 5,000 updates. The site-only objective obtains
+linear MSE `0.2242 +/- 0.0296`, kNN MSE `0.2542 +/- 0.0283`, RankMe
+`19.746 +/- 4.208`, and condition number `692 +/- 157`. The full objective
+obtains `0.2328 +/- 0.0195`, `0.2507 +/- 0.0234`, `47.258 +/- 1.061`, and
+`174 +/- 4`, respectively. The probe results are effectively tied; the full
+hierarchy has substantially healthier spectral geometry. The hierarchy should
+therefore receive credit for conditioning, not a demonstrated incremental
+probe gain beyond sampled-site VICReg.
 
 ### Mean-plus-standard-deviation pooling
 

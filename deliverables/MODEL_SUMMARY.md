@@ -8,8 +8,8 @@ adds label-free anti-collapse constraints at pooled, local, transition, and
 sampled latent-site scales. The frozen seed-44 encoder was selected using
 validation only, with linear mean MSE `0.2206` and kNN mean MSE `0.2259`.
 
-Across the matched three-seed confirmation, Site-VICReg has the strongest
-overall frozen representation among the evaluated methods: it substantially
+Across the matched pre-freeze three-seed confirmation, Site-VICReg has the
+strongest overall frozen representation among the three confirmation methods: it substantially
 outperforms VICReg on linear and kNN regression, matches hierarchical SIGReg on
 linear regression, strongly outperforms it on kNN regression, and produces a
 much broader and better-conditioned embedding. Its cost is weaker JEPA
@@ -33,6 +33,16 @@ and `0.1357 [0.0710, 0.2149]` for kNN. Against hierarchical SIGReg, the linear
 difference is unresolved (`0.0026 [-0.0244, 0.0308]`), while the kNN advantage
 is large (`0.2504 [0.1568, 0.3538]`). Differences are baseline minus
 Site-VICReg. This analysis is post-hoc and cannot alter the frozen submission.
+
+A second post-freeze, three-seed ablation isolates the sampled-site term. With
+global, local, and dynamic coefficients set to zero, prediction plus
+sampled-site VICReg obtains linear MSE `0.2242 +/- 0.0296` and kNN MSE
+`0.2542 +/- 0.0283`, effectively matching the full objective. It does not match
+the full model's geometry: RankMe falls from `47.258` to `19.746` and the
+condition number rises from `174` to `692`. The supported mechanism is therefore
+more precise than the original hypothesis: sampled-site VICReg is sufficient
+for the probe gain, while the extra hierarchy substantially improves spectral
+breadth and conditioning.
 
 ## What the model is
 
@@ -101,9 +111,10 @@ diagnostic result, not a different submitted representation.
 
 ## Advantages
 
-1. **Strongest overall frozen representation among evaluated methods.** It has
-   the best confirmed kNN MSE and the lowest confirmed mean linear MSE,
-   although the latter is statistically close to hierarchical SIGReg.
+1. **Strongest pre-freeze confirmation result.** It has the best kNN MSE and
+   lowest mean linear MSE among the three pre-freeze confirmation methods,
+   although the latter is statistically close to hierarchical SIGReg. The
+   later site-only ablation matches these probes but not the spectral geometry.
 2. **Much healthier global geometry.** RankMe increases to about `47.3`, while
    the condition number falls to about `174`. The improvement is not merely a
    larger coordinate scale.
@@ -142,6 +153,10 @@ diagnostic result, not a different submitted representation.
    not driven by unequal overlapping-window counts. It cannot undo repeated
    validation selection, replace uncertainty over more training seeds, or make
    trajectories from the same file independent.
+9. **The hierarchy has no demonstrated incremental probe gain.** A matched
+   post-freeze site-only objective gives statistically unresolved probe
+   differences from the full objective. The additional terms are supported by
+   much healthier spectral geometry, not by better downstream MSE.
 
 ## Assignment compliance
 
@@ -180,8 +195,9 @@ The final model is a 2.86M-parameter convolutional JEPA trained from scratch on
 the supplied active-matter training split with Site-VICReg, a label-free
 objective that combines latent prediction with global, local, transition, and
 sampled-site anti-collapse constraints. Across three matched 5,000-update
-seeds, it gives the strongest overall frozen representation among the evaluated
-methods: it reduces linear and kNN validation MSE by 37.2% and 35.1% relative
+seeds, it gives the strongest overall frozen representation among the three
+pre-freeze confirmation methods: it reduces linear and kNN validation MSE by
+37.2% and 35.1% relative
 to VICReg, matches hierarchical SIGReg on linear recovery, halves hierarchical
 kNN MSE, and produces a substantially broader and better-conditioned frozen
 embedding. Equal-trajectory weighting preserves both the VICReg advantage and

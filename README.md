@@ -14,9 +14,9 @@ coefficients, gradient paths, and resolved training settings are documented in
 
 ## Result at a glance
 
-Under the matched 5,000-update, 224-resolution, three-seed comparison,
-Site-VICReg was the strongest frozen representation **among the evaluated
-methods** on validation:
+Under the matched 5,000-update, 224-resolution, three-seed pre-freeze
+comparison, Site-VICReg was the strongest frozen representation among the
+three confirmation methods on validation:
 
 | Method | Linear MSE, mean +/- sample SD | kNN MSE, mean +/- sample SD |
 |---|---:|---:|
@@ -36,6 +36,15 @@ hierarchical SIGReg, linear performance remained tied (`0.0026`,
 `[-0.0244, 0.0308]`) while Site-VICReg retained a large kNN advantage
 (`0.2504`, `[0.1568, 0.3538]`). Differences are baseline minus Site-VICReg, so
 positive values favor Site-VICReg.
+
+A post-freeze three-seed causal ablation also isolates the sampled-site term.
+Prediction plus sampled-site VICReg alone matches the full objective's probes
+(`0.2242 +/- 0.0296` linear and `0.2542 +/- 0.0283` kNN) but has substantially
+worse geometry (RankMe `19.746` and condition `692`, versus `47.258` and `174`).
+The site term is therefore sufficient for the probe gain at the available
+resolution; the global/local/dynamic hierarchy earns its clearest support from
+spectral breadth and conditioning. This post-freeze result cannot change the
+selected model or protected-test receipt.
 
 Seed 44 was frozen by the recorded validation rule. Its single protected-test
 evaluation produced linear MSE `0.2422` and kNN MSE `0.2990`. No baseline was
@@ -215,7 +224,9 @@ Use the saved receipt and hashes in `deliverables/FINAL_TEST_RECEIPT.md`.
 - Compare objective changes under the same encoder, predictor, pooling, seed,
   update budget, and scorer.
 - Report downstream probes and label-free geometry separately.
-- Describe Site-VICReg as strongest among evaluated methods, not universally.
+- Describe the frozen Site-VICReg objective as strongest in the pre-freeze
+  confirmation, and disclose that the post-freeze site-only ablation matches
+  its probes while producing worse spectral geometry.
 - Retain residual file-level trajectory dependence, three seeds, and repeated
   validation use as limitations; equal-trajectory weighting reduces but does
   not eliminate dependence concerns.

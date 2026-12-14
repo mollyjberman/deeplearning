@@ -25,6 +25,10 @@ In a post-freeze analysis that equal-weights 24 trajectories, Site-VICReg's
 linear and kNN advantages over VICReg remain positive under paired cluster
 bootstrap intervals; it remains tied with hierarchical SIGReg on linear probes
 and clearly better on kNN.
+A separate post-freeze three-seed ablation finds that prediction plus the
+sampled-site term alone matches the full objective's probes but not its much
+healthier spectral geometry. This narrows the mechanism claim: the site term
+is sufficient for probe recovery, while the hierarchy improves conditioning.
 No protected-test result influenced model development or selection. The single
 post-freeze test evaluation of Site-VICReg seed 44 produced linear mean MSE
 `0.2422` and kNN mean MSE `0.2990`.
@@ -168,9 +172,9 @@ dynamic term as the main source of its linear-probe improvement, while its low
 prediction error confirms a strong predictive JEPA. That gain is narrow:
 global pooling is poorly conditioned and kNN is worse than VICReg.
 
-Site-VICReg regularizes the latent-site population directly. Across three long
-runs it has the best linear and kNN probe MSE, highest effective rank, and
-lowest condition number among the evaluated methods. Its raw noisy-validation
+Site-VICReg regularizes the latent-site population directly. Across the three
+pre-freeze confirmation methods it has the best linear and kNN probe MSE,
+highest effective rank, and lowest condition number. Its raw noisy-validation
 latent prediction MSE is large, but that quantity is confounded by independently
 sampled target noise and objective-dependent latent scale. Increasing the prediction coefficient
 repairs part of the raw error in pilots but gives back the downstream benefit,
@@ -185,6 +189,18 @@ Predictor-only calibration lowers full and pooled normalized MSE by about 56%
 while preserving the encoder bit-for-bit. This is consistent with much of the
 gap arising during joint optimization rather than from missing predictable
 information, but the diagnostic does not prove that causal account.
+
+The matched post-freeze site-only comparator provides the cleanest component
+test. Removing global SIGReg, local SIGReg, and dynamic variance gives linear
+MSE `0.2242 +/- 0.0296` and kNN MSE `0.2542 +/- 0.0283`, compared with
+`0.2328 +/- 0.0195` and `0.2507 +/- 0.0234` for the full objective. These probe
+differences are unresolved with three seeds. The full objective nevertheless
+has RankMe `47.258 +/- 1.061` versus `19.746 +/- 4.208`, and condition number
+`174 +/- 4` versus `692 +/- 157`. Sampled-site VICReg is therefore sufficient
+for the observed probe gain, whereas the added hierarchy is supported for
+spectral breadth and conditioning, not an additional probe improvement. This
+analysis occurred after the submission freeze and cannot alter the selected
+checkpoint or protected result.
 
 ![Confirmed embedding geometry](figures/confirmed_geometry.png)
 
@@ -272,6 +288,10 @@ in `FROZEN_SELECTION.md`.
 - Repeated inspection of validation scores across many pilots creates
   selection bias; the final validation result is not an untouched estimate.
 - Only three seeds were used for the long confirmation.
+- A post-freeze site-only ablation matches the full objective's probe scores,
+  so the present evidence cannot attribute downstream recovery to the global,
+  local, or dynamic additions. Their clear measured benefit is healthier
+  pooled spectral geometry.
 - Windows and latent sites drawn from the same physical trajectory are
   correlated, so they are not independent samples.
 - A completed post-freeze, trajectory-grouped validation sensitivity analysis
@@ -296,8 +316,8 @@ in `FROZEN_SELECTION.md`.
 The confirmed result is a reproducible representation win with a prediction
 caveat rather than a universal win. Hierarchical SIGReg has the lowest raw
 noisy-validation prediction MSE but concentrates global variation into a
-narrow subspace. Site-VICReg is the strongest frozen representation among the
-evaluated methods on both probes and global geometry. The clean audit
+narrow subspace. Among the pre-freeze confirmation methods, Site-VICReg is the
+strongest frozen representation on both probes and global geometry. The clean audit
 establishes positive prediction skill, and frozen-encoder calibration supports
 the interpretation that joint optimization explains a large part of the
 remaining gap; it does not prove that interpretation. The completed covariance,
@@ -305,7 +325,9 @@ encoder-only, and ramp pilots do not displace the three-seed confirmed
 candidate. Equal-trajectory weighting supports the comparison with VICReg and
 the kNN comparison with hierarchical SIGReg, while appropriately narrowing the
 linear claim against hierarchical SIGReg to statistical equivalence at the
-available resolution.
+available resolution. The site-only causal ablation further narrows the method
+claim: sampled-site VICReg explains the probe improvement at the available
+resolution, while the full hierarchy explains the strongest geometry result.
 
 ## Statement of Contributions
 

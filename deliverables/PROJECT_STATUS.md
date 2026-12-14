@@ -75,6 +75,16 @@ unresolved from hierarchical SIGReg for linear probes (`0.0026
 [-0.0244, 0.0308]`) and clearly better for kNN (`0.2504
 [0.1568, 0.3538]`). This post-hoc result does not change the frozen model.
 
+A second post-freeze ablation trained prediction plus sampled-site VICReg with
+the global, local, and dynamic coefficients set to zero for 5,000 updates at
+seeds 42--44. It obtains linear MSE `0.2242 +/- 0.0296` and kNN MSE
+`0.2542 +/- 0.0283`, effectively matching the full objective's `0.2328 +/-
+0.0195` and `0.2507 +/- 0.0234`. The full objective remains much broader and
+better conditioned (RankMe `47.258` versus `19.746`; condition `174` versus
+`692`). The defensible mechanism claim is therefore that sampled-site VICReg
+is sufficient for the probe gain, while the hierarchy improves spectral
+geometry. This analysis cannot change the frozen artifact or receipt.
+
 ## Assignment compliance
 
 | Requirement | Status |
